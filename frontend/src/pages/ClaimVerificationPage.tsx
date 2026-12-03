@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Area,
   CartesianGrid,
@@ -10,7 +10,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { AlertTriangle, CheckCircle2, Info, Link2 } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Info, Link2, RefreshCw, ShieldAlert } from "lucide-react";
 import { fetchClaimDetail, fetchClaims } from "../api/client";
 import type { ClaimDetail, ClaimSummary } from "../types/tideproof";
 import { VerdictPill } from "../components/VerdictPill";
@@ -21,6 +21,20 @@ interface ClaimVerificationPageProps {
 }
 
 type IndexMode = "NDVI" | "MNDWI";
+
+function DataOriginTag({ kind }: { kind: "Observed" | "Inferred" }) {
+  return (
+    <span
+      className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium border ${
+        kind === "Observed"
+          ? "bg-[#F8FAFC] border-[#CBD5E1] text-[#475569]"
+          : "bg-[#F0FDFA] border-[#99F6E4] text-[#0F766E]"
+      }`}
+    >
+      {kind}
+    </span>
+  );
+}
 
 function nearestQuarterLabel(isoDate: string | undefined, availableDates: string[]): string | undefined {
   if (!isoDate || availableDates.length === 0) return undefined;
@@ -41,44 +55,53 @@ export function ClaimVerificationPage({
   const [indexMode, setIndexMode] = useState<IndexMode>("NDVI");
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [retryCount, setRetryCount] = useState<number>(0);
+
+  const detailCacheRef = useRef<Record<string, ClaimDetail>>({});
 
   useEffect(() => {
-    let cancelled = false;
-    fetchClaims()
-      .then((res) => {
-        if (!cancelled) setClaimsList(res.claims);
-      })
-      .catch(() => {
-        // Handled by detail fetch if backend is unreachable
+    const controller = new AbortController();
+    fetchClaims(undefined, controller.signal)
+      .then((res) => setClaimsList(res.claims))
+      .catch((err) => {
+        if (err instanceof Error && err.name === "AbortError") return;
       });
-    return () => {
-      cancelled = true;
-    };
+    return () => controller.abort();
   }, []);
 
   useEffect(() => {
-    let cancelled = false;
-    async function loadDetail() {
-      try {
-        setLoading(true);
-        const data = await fetchClaimDetail(selectedClaimId);
-        if (!cancelled) {
-          setDetail(data);
-          setError(null);
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : "Failed to load claim verification");
-        }
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
+    const cached = detailCacheRef.current[selectedClaimId];
+    if (cached) {
+      setDetail(cached);
+      setLoading(false);
+      setError(null);
+      return;
     }
-    loadDetail();
-    return () => {
-      cancelled = true;
-    };
-  }, [selectedClaimId]);
+
+    // Immediately clear stale dossier so previous claim info is never shown
+    setDetail(null);
+    setLoading(true);
+    setError(null);
+
+    const controller = new AbortController();
+    fetchClaimDetail(selectedClaimId, controller.signal)
+      .then((data) => {
+        detailCacheRef.current[selectedClaimId] = data;
+        setDetail(data);
+        setError(null);
+      })
+      .catch((err) => {
+        if (err instanceof Error && err.name === "AbortError") return;
+        setError(err instanceof Error ? err.message : "Failed to load claim verification");
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      });
+
+    return () => controller.abort();
+  }, [selectedClaimId, retryCount]);
 
   const chartData = useMemo(() => {
     if (!detail) return [];
@@ -86,8 +109,7 @@ export function ClaimVerificationPage({
       date: pt.date,
       claimValue: indexMode === "NDVI" ? pt.claim_ndvi : pt.claim_mndwi,
       controlMean: indexMode === "NDVI" ? pt.control_ndvi_mean : pt.control_mndwi_mean,
-      controlIqrRange:
-        indexMode === "NDVI" ? pt.control_ndvi_iqr : undefined,
+      controlIqrRange: indexMode === "NDVI" ? pt.control_ndvi_iqr : undefined,
     }));
   }, [detail, indexMode]);
 
@@ -102,9 +124,13 @@ export function ClaimVerificationPage({
 
   if (loading && !detail) {
     return (
-      <div className="max-w-7xl mx-auto px-6 py-10">
-        <div className="bg-white border border-[#E2E8F0] rounded-lg p-8 text-sm text-[#64748B]">
-          Loading verification dossier for <span className="font-mono-code">{selectedClaimId}</span>...
+      <div className="max-w-7xl mx-auto px-6 py-8">
+        <div className="bg-white border border-[#E2E8F0] rounded-lg p-8 flex items-center gap-3 text-sm text-[#64748B]">
+          <RefreshCw className="w-4 h-4 animate-spin text-[#0F766E]" />
+          <span>
+            Loading verification dossier for{" "}
+            <span className="font-mono-code font-medium text-[#0F172A]">{selectedClaimId}</span>...
+          </span>
         </div>
       </div>
     );
@@ -112,9 +138,19 @@ export function ClaimVerificationPage({
 
   if (error || !detail) {
     return (
-      <div className="max-w-7xl mx-auto px-6 py-10">
-        <div className="bg-[#FFF1F2] border border-[#FECDD3] rounded-lg p-6 text-sm text-[#9F1239]">
-          {error ?? "Claim dossier unavailable."}
+      <div className="max-w-7xl mx-auto px-6 py-8">
+        <div className="bg-[#FFF1F2] border border-[#FECDD3] rounded-lg p-6 flex items-center justify-between gap-4">
+          <div className="text-sm text-[#9F1239]">
+            {error ?? `Claim dossier unavailable for ${selectedClaimId}.`}
+          </div>
+          <button
+            type="button"
+            onClick={() => setRetryCount((c) => c + 1)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white border border-[#FECDD3] text-xs font-medium text-[#9F1239] hover:bg-[#FFE4E6] cursor-pointer shrink-0"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>Retry</span>
+          </button>
         </div>
       </div>
     );
@@ -137,20 +173,26 @@ export function ClaimVerificationPage({
     { label: "Valid Observations", value: Math.round(suff.control_twin_match_quality * 100) },
   ];
 
+  const deltaClaim = stats.delta_claim ?? stats.post_planting_ndvi_delta;
+  const deltaControls = stats.delta_controls_mean ?? 0;
+
   return (
     <div className="max-w-7xl mx-auto px-6 py-6 space-y-6">
-      {/* Top Selector & Metadata Bar */}
-      <section className="bg-white border border-[#E2E8F0] rounded-lg p-5">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-            <label htmlFor="claim-selector" className="text-xs font-medium text-[#64748B] uppercase tracking-wider shrink-0">
+      {/* Top Selector & Metadata Bar — clean non-overlapping flex/grid */}
+      <section className="bg-white border border-[#E2E8F0] rounded-lg p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-3 min-w-0">
+            <label
+              htmlFor="claim-selector"
+              className="text-xs font-medium text-[#64748B] uppercase tracking-wider shrink-0"
+            >
               Select Claim
             </label>
             <select
               id="claim-selector"
               value={selectedClaimId}
               onChange={(e) => onSelectClaim(e.target.value)}
-              className="px-3 py-1.5 rounded-md border border-[#CBD5E1] bg-white text-sm font-medium text-[#0F172A] focus:outline-none focus:border-[#0F766E] cursor-pointer"
+              className="px-3 py-1.5 rounded-md border border-[#CBD5E1] bg-white text-sm font-medium text-[#0F172A] focus:outline-none focus:border-[#0F766E] cursor-pointer max-w-full sm:max-w-md"
             >
               {(claimsList.length > 0 ? claimsList : [detail]).map((c) => (
                 <option key={c.claim_id} value={c.claim_id}>
@@ -158,36 +200,45 @@ export function ClaimVerificationPage({
                 </option>
               ))}
             </select>
-            <VerdictPill verdict={detail.verdict} />
-          </div>
-
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-[#475569]">
-            <div>
-              <span className="text-[#64748B]">Claim ID: </span>
-              <span className="font-mono-code font-medium text-[#0F172A]">{detail.claim_id}</span>
-            </div>
-            <div>
-              <span className="text-[#64748B]">Community / Org: </span>
-              <span className="font-medium text-[#0F172A]">
-                {detail.community_name ? `${detail.community_name} · ` : ""}
-                {detail.proponent}
-              </span>
-            </div>
-            <div>
-              <span className="text-[#64748B]">Area: </span>
-              <span className="font-semibold text-[#0F172A] tabular-nums">
-                {detail.claimed_area_ha.toFixed(2)} ha
-              </span>
-            </div>
-            <div>
-              <span className="text-[#64748B]">Claimed Planting: </span>
-              <span className="font-semibold text-[#0F172A] tabular-nums">
-                {detail.claimed_planting_date ?? detail.planting_year}
-              </span>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <VerdictPill verdict={detail.verdict} />
+              <DataOriginTag kind="Inferred" />
             </div>
           </div>
         </div>
-        <p className="text-sm text-[#475569] mt-3 pt-3 border-t border-[#E2E8F0] leading-relaxed">
+
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-3 border-t border-[#E2E8F0] text-xs">
+          <div className="min-w-0">
+            <span className="text-[#64748B] block">Claim ID</span>
+            <span className="font-mono-code font-medium text-[#0F172A] mt-0.5 block">
+              {detail.claim_id}
+            </span>
+          </div>
+          <div className="min-w-0">
+            <span className="text-[#64748B] block">Community / Organization</span>
+            <span className="font-medium text-[#0F172A] mt-0.5 block truncate">
+              {detail.community_name ? `${detail.community_name} · ` : ""}
+              {detail.proponent}
+            </span>
+          </div>
+          <div className="min-w-0">
+            <span className="text-[#64748B] flex items-center gap-1.5">
+              <span>Area</span>
+              <DataOriginTag kind="Observed" />
+            </span>
+            <span className="font-semibold text-[#0F172A] tabular-nums mt-0.5 block">
+              {detail.claimed_area_ha.toFixed(2)} ha
+            </span>
+          </div>
+          <div className="min-w-0">
+            <span className="text-[#64748B] block">Claimed Planting Date</span>
+            <span className="font-semibold text-[#0F172A] tabular-nums mt-0.5 block">
+              {detail.claimed_planting_date ?? detail.planting_year}
+            </span>
+          </div>
+        </div>
+
+        <p className="text-sm text-[#475569] pt-3 border-t border-[#E2E8F0] leading-relaxed">
           {detail.verdict_explanation.summary}
         </p>
       </section>
@@ -200,9 +251,12 @@ export function ClaimVerificationPage({
           <section className="bg-white border border-[#E2E8F0] rounded-lg p-5">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
               <div>
-                <h2 className="text-sm font-semibold text-[#0F172A]">
-                  Sentinel-2 Spectral Trajectory (2018–2025)
-                </h2>
+                <div className="flex items-center gap-2">
+                  <h2 className="text-sm font-semibold text-[#0F172A]">
+                    Sentinel-2 Spectral Trajectory (2018–2025)
+                  </h2>
+                  <DataOriginTag kind="Observed" />
+                </div>
                 <p className="text-xs text-[#64748B] mt-0.5">
                   Claimed plot vs. {stats.matched_control_count} nearest matched coastal control twins
                 </p>
@@ -320,28 +374,37 @@ export function ClaimVerificationPage({
           {/* Counterfactual Comparison Strip */}
           <section className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             <div className="bg-white border border-[#E2E8F0] rounded-lg p-4">
-              <p className="text-[11px] font-medium text-[#64748B] uppercase tracking-wider">
-                Claim Change (ΔNDVI)
-              </p>
-              <p className="text-xl font-semibold text-[#0F172A] tabular-nums mt-1">
-                {(stats.delta_claim ?? stats.post_planting_ndvi_delta) >= 0 ? "+" : ""}
-                {(stats.delta_claim ?? stats.post_planting_ndvi_delta).toFixed(2)}
-              </p>
-            </div>
-            <div className="bg-white border border-[#E2E8F0] rounded-lg p-4">
-              <p className="text-[11px] font-medium text-[#64748B] uppercase tracking-wider">
-                Control Twins Change
-              </p>
-              <p className="text-xl font-semibold text-[#0F172A] tabular-nums mt-1">
-                {(stats.delta_controls_mean ?? 0) >= 0 ? "+" : ""}
-                {(stats.delta_controls_mean ?? 0).toFixed(2)}
+              <div className="flex items-center justify-between gap-1">
+                <p className="text-[11px] font-medium text-[#64748B] uppercase tracking-wider">
+                  Claim ΔNDVI
+                </p>
+                <DataOriginTag kind="Observed" />
+              </div>
+              <p className="text-xl font-semibold text-[#0F172A] tabular-nums mt-1.5">
+                {deltaClaim > 0 ? "+" : ""}
+                {deltaClaim.toFixed(2)}
               </p>
             </div>
             <div className="bg-white border border-[#E2E8F0] rounded-lg p-4">
-              <p className="text-[11px] font-medium text-[#64748B] uppercase tracking-wider">
-                Z-Score / Percentile
+              <div className="flex items-center justify-between gap-1">
+                <p className="text-[11px] font-medium text-[#64748B] uppercase tracking-wider">
+                  Controls ΔNDVI
+                </p>
+                <DataOriginTag kind="Inferred" />
+              </div>
+              <p className="text-xl font-semibold text-[#0F172A] tabular-nums mt-1.5">
+                {deltaControls > 0 ? "+" : ""}
+                {deltaControls.toFixed(2)}
               </p>
-              <p className="text-xl font-semibold text-[#0F172A] tabular-nums mt-1">
+            </div>
+            <div className="bg-white border border-[#E2E8F0] rounded-lg p-4">
+              <div className="flex items-center justify-between gap-1">
+                <p className="text-[11px] font-medium text-[#64748B] uppercase tracking-wider">
+                  Z-Score / Rank
+                </p>
+                <DataOriginTag kind="Inferred" />
+              </div>
+              <p className="text-xl font-semibold text-[#0F172A] tabular-nums mt-1.5">
                 {(stats.z_score ?? 0).toFixed(2)}
                 <span className="text-xs font-normal text-[#64748B]">
                   {" "}
@@ -350,12 +413,15 @@ export function ClaimVerificationPage({
               </p>
             </div>
             <div className="bg-white border border-[#E2E8F0] rounded-lg p-4">
-              <p className="text-[11px] font-medium text-[#64748B] uppercase tracking-wider">
-                Matched Controls
-              </p>
-              <p className="text-xl font-semibold text-[#0F172A] tabular-nums mt-1">
+              <div className="flex items-center justify-between gap-1">
+                <p className="text-[11px] font-medium text-[#64748B] uppercase tracking-wider">
+                  Matched Twins
+                </p>
+                <DataOriginTag kind="Inferred" />
+              </div>
+              <p className="text-xl font-semibold text-[#0F172A] tabular-nums mt-1.5">
                 {stats.matched_control_count}{" "}
-                <span className="text-xs font-normal text-[#64748B]">twins</span>
+                <span className="text-xs font-normal text-[#64748B]">plots</span>
               </p>
             </div>
           </section>
@@ -397,9 +463,12 @@ export function ClaimVerificationPage({
           {/* Evidence-Sufficiency Score (0-100) */}
           <section className="bg-white border border-[#E2E8F0] rounded-lg p-5">
             <div className="flex items-baseline justify-between mb-4">
-              <h2 className="text-sm font-semibold text-[#0F172A]">
-                Evidence-Sufficiency Score
-              </h2>
+              <div className="flex items-center gap-2">
+                <h2 className="text-sm font-semibold text-[#0F172A]">
+                  Evidence-Sufficiency
+                </h2>
+                <DataOriginTag kind="Inferred" />
+              </div>
               <span className="text-2xl font-semibold text-[#0F172A] tabular-nums">
                 {suffScore100}
                 <span className="text-xs font-normal text-[#64748B]"> / 100</span>
@@ -430,9 +499,12 @@ export function ClaimVerificationPage({
 
           {/* Baseline & Overlap Check */}
           <section className="bg-white border border-[#E2E8F0] rounded-lg p-5 space-y-3">
-            <h2 className="text-sm font-semibold text-[#0F172A]">
-              Baseline &amp; Overlap Check
-            </h2>
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-[#0F172A]">
+                Baseline &amp; Overlap Check
+              </h2>
+              <DataOriginTag kind="Observed" />
+            </div>
             <div className="p-3 rounded-md bg-[#F8FAFC] border border-[#E2E8F0] flex items-center justify-between">
               <span className="text-xs text-[#475569]">Pre-Restoration GMW Cover</span>
               <span className="text-sm font-semibold text-[#0F172A] tabular-nums">
@@ -467,29 +539,44 @@ export function ClaimVerificationPage({
             )}
           </section>
 
-          {/* Indicative Carbon Range */}
+          {/* Indicative Carbon Range — Low / Central / High */}
           <section className="bg-white border border-[#E2E8F0] rounded-lg p-5 space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold text-[#0F172A]">
-                Indicative Carbon Range
-              </h2>
+              <div className="flex items-center gap-2">
+                <h2 className="text-sm font-semibold text-[#0F172A]">
+                  Indicative Carbon Range
+                </h2>
+                <DataOriginTag kind="Inferred" />
+              </div>
               <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-[#F1F5F9] text-[#475569] border border-[#E2E8F0]">
-                Indicative · Not Certified
+                Not Certified
               </span>
             </div>
 
-            <div className="p-3 rounded-md bg-[#F8FAFC] border border-[#E2E8F0]">
-              <p className="text-lg font-semibold text-[#0F172A] tabular-nums">
-                {detail.indicative_carbon.estimate_tco2e_low.toLocaleString()} –{" "}
-                {detail.indicative_carbon.estimate_tco2e_high.toLocaleString()}{" "}
-                <span className="text-xs font-normal text-[#64748B]">
-                  {detail.indicative_carbon.unit}
-                </span>
-              </p>
-              <p className="text-xs text-[#64748B] tabular-nums mt-0.5">
-                Midpoint: {detail.indicative_carbon.estimate_tco2e_mid.toLocaleString()} tCO2e
-              </p>
+            <div className="grid grid-cols-3 gap-2">
+              <div className="p-2.5 rounded-md bg-[#F8FAFC] border border-[#E2E8F0]">
+                <p className="text-[10px] font-medium text-[#64748B] uppercase">Low</p>
+                <p className="text-sm font-semibold text-[#0F172A] tabular-nums mt-0.5">
+                  {detail.indicative_carbon.estimate_tco2e_low.toLocaleString()}
+                </p>
+              </div>
+              <div className="p-2.5 rounded-md bg-[#F0FDFA] border border-[#99F6E4]">
+                <p className="text-[10px] font-medium text-[#0F766E] uppercase">Central</p>
+                <p className="text-sm font-semibold text-[#0F766E] tabular-nums mt-0.5">
+                  {detail.indicative_carbon.estimate_tco2e_mid.toLocaleString()}
+                </p>
+              </div>
+              <div className="p-2.5 rounded-md bg-[#F8FAFC] border border-[#E2E8F0]">
+                <p className="text-[10px] font-medium text-[#64748B] uppercase">High</p>
+                <p className="text-sm font-semibold text-[#0F172A] tabular-nums mt-0.5">
+                  {detail.indicative_carbon.estimate_tco2e_high.toLocaleString()}
+                </p>
+              </div>
             </div>
+            <p className="text-[11px] text-[#64748B]">
+              Allometric biomass + sediment confidence interval in{" "}
+              <span className="font-medium text-[#0F172A]">{detail.indicative_carbon.unit}</span>.
+            </p>
 
             <ul className="space-y-1.5 text-xs text-[#475569] list-disc pl-4 leading-relaxed">
               {detail.indicative_carbon.assumptions.map((a, i) => (
@@ -499,6 +586,35 @@ export function ClaimVerificationPage({
             <p className="text-[11px] text-[#64748B] leading-relaxed border-t border-[#E2E8F0] pt-2.5">
               {detail.indicative_carbon.uncertainty_note}
             </p>
+          </section>
+
+          {/* Limitations & Scope */}
+          <section className="bg-white border border-[#E2E8F0] rounded-lg p-5 space-y-2.5">
+            <div className="flex items-center gap-2">
+              <ShieldAlert className="w-4 h-4 text-[#64748B]" />
+              <h2 className="text-sm font-semibold text-[#0F172A]">
+                Limitations &amp; Scope
+              </h2>
+            </div>
+            <ul className="space-y-1.5 text-xs text-[#475569] list-disc pl-4 leading-relaxed">
+              <li>
+                <span className="font-medium text-[#0F172A]">Tropical cloud cover:</span> Persistent
+                monsoon cloudiness can mask seasonal canopy transitions.
+              </li>
+              <li>
+                <span className="font-medium text-[#0F172A]">10m Sentinel-2 resolution:</span> Young
+                saplings (&lt;14 months) and narrow strips (&lt;0.4 ha) are subject to mixed-pixel
+                tidal water noise.
+              </li>
+              <li>
+                <span className="font-medium text-[#0F172A]">Allometric carbon uncertainty:</span>{" "}
+                Optical indices cannot directly measure below-ground soil organic carbon.
+              </li>
+              <li>
+                <span className="font-medium text-[#0F172A]">Audit intelligence only:</span> TideProof
+                prioritizes field verification and is not a legal carbon certification.
+              </li>
+            </ul>
           </section>
         </div>
       </div>

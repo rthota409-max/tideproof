@@ -1,16 +1,28 @@
 """TideProof FastAPI application entrypoint."""
 
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from backend.routers.audit import router as audit_router
 from backend.routers.claims import router as claims_router
 from backend.routers.layers import router as layers_router
+from backend.services.evaluator import warm_cache
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    """Precompute and cache all evaluated claims and GMW layers at startup."""
+    warm_cache()
+    yield
+
 
 app = FastAPI(
     title="TideProof API",
     description="Evidence-driven mangrove restoration verification and audit intelligence platform.",
     version="0.1.0",
+    lifespan=lifespan,
 )
 
 app.add_middleware(

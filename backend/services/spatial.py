@@ -95,8 +95,14 @@ def evaluate_gmw_baseline(
     claim: dict[str, Any],
     gmw_rows: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """Evaluate pre-restoration Global Mangrove Watch coverage against planting date."""
-    if gmw_rows:
+    """Evaluate pre-restoration Global Mangrove Watch coverage against planting date.
+
+    Always binds to the single source of truth `gmw_pre_restoration_cover_pct` stored on the claim
+    (falling back to geometric intersection only if that field is absent).
+    """
+    if "gmw_pre_restoration_cover_pct" in claim and claim["gmw_pre_restoration_cover_pct"] is not None:
+        cover_pct = round(float(claim["gmw_pre_restoration_cover_pct"]), 2)
+    elif gmw_rows:
         geom_dict = (
             json.loads(claim["geometry_geojson"])
             if isinstance(claim["geometry_geojson"], str)
@@ -116,7 +122,10 @@ def evaluate_gmw_baseline(
         else:
             cover_pct = 0.0
     else:
-        cover_pct = round(float(claim.get("gmw_pre_restoration_cover_pct", 0.0)), 2)
+        cover_pct = 0.0
+
+    if abs(cover_pct) < 0.005:
+        cover_pct = 0.0
 
     has_preexisting = cover_pct >= HIGH_GMW_BASELINE_THRESHOLD_PCT
     planting_date = claim.get("claimed_planting_date", "unknown")

@@ -89,6 +89,13 @@ export function IntelligenceMapPage({ onOpenVerification }: IntelligenceMapPageP
     return claims.filter((c) => c.verdict === activeFilter);
   }, [claims, activeFilter]);
 
+  // Clear selected claim if it is filtered out of the active map view
+  useEffect(() => {
+    if (selectedClaim && !filteredClaims.some((c) => c.claim_id === selectedClaim.claim_id)) {
+      setSelectedClaim(null);
+    }
+  }, [filteredClaims, selectedClaim]);
+
   const countsByVerdict = useMemo(() => {
     const counts: Record<string, number> = {
       ALL: claims.length,
@@ -134,8 +141,8 @@ export function IntelligenceMapPage({ onOpenVerification }: IntelligenceMapPageP
     const map = new maplibregl.Map({
       container: mapContainerRef.current,
       style: LIGHT_BASEMAP_STYLE,
-      center: [79.788, 11.426],
-      zoom: 12.6,
+      center: [79.787, 11.428],
+      zoom: 13.1,
       attributionControl: false,
     });
 

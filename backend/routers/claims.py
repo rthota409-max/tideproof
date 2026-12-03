@@ -6,7 +6,7 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query
 
-from backend.services.evaluator import evaluate_all_claims
+from backend.services.evaluator import get_cached_claim_detail, get_cached_claims
 
 router = APIRouter(prefix="/api/claims", tags=["claims"])
 
@@ -33,7 +33,7 @@ def list_claims(
     has_overlap: bool | None = Query(default=None),
 ) -> dict[str, Any]:
     """Return all restoration claims with verdicts, sufficiency, overlaps, and GeoJSON."""
-    evaluated = evaluate_all_claims()
+    evaluated = get_cached_claims()
 
     filtered = []
     for item in evaluated:
@@ -56,8 +56,7 @@ def list_claims(
 @router.get("/{claim_id}")
 def get_claim_detail(claim_id: str) -> dict[str, Any]:
     """Return the full evidentiary dossier for a single claim."""
-    evaluated = evaluate_all_claims()
-    for item in evaluated:
-        if item["claim_id"] == claim_id:
-            return item
+    detail = get_cached_claim_detail(claim_id)
+    if detail is not None:
+        return detail
     raise HTTPException(status_code=404, detail=f"Claim '{claim_id}' not found")

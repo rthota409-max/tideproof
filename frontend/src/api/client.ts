@@ -21,33 +21,44 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   return (await res.json()) as T;
 }
 
-export function fetchClaims(params?: {
-  verdict?: Verdict;
-  min_priority?: number;
-  has_overlap?: boolean;
-}): Promise<ClaimsListResponse> {
+export function fetchClaims(
+  params?: {
+    verdict?: Verdict;
+    min_priority?: number;
+    has_overlap?: boolean;
+  },
+  signal?: AbortSignal
+): Promise<ClaimsListResponse> {
   const query = new URLSearchParams();
   if (params?.verdict) query.set("verdict", params.verdict);
   if (params?.min_priority !== undefined) query.set("min_priority", String(params.min_priority));
   if (params?.has_overlap !== undefined) query.set("has_overlap", String(params.has_overlap));
   const qs = query.toString();
-  return requestJson<ClaimsListResponse>(`/api/claims${qs ? `?${qs}` : ""}`);
+  return requestJson<ClaimsListResponse>(`/api/claims${qs ? `?${qs}` : ""}`, { signal });
 }
 
-export function fetchClaimDetail(claimId: string): Promise<ClaimDetail> {
-  return requestJson<ClaimDetail>(`/api/claims/${encodeURIComponent(claimId)}`);
+export function fetchClaimDetail(
+  claimId: string,
+  signal?: AbortSignal
+): Promise<ClaimDetail> {
+  return requestJson<ClaimDetail>(`/api/claims/${encodeURIComponent(claimId)}`, { signal });
 }
 
-export function fetchGmwLayer(bbox?: string): Promise<GmwFeatureCollection> {
+export function fetchGmwLayer(
+  bbox?: string,
+  signal?: AbortSignal
+): Promise<GmwFeatureCollection> {
   const qs = bbox ? `?bbox=${encodeURIComponent(bbox)}` : "";
-  return requestJson<GmwFeatureCollection>(`/api/layers/gmw${qs}`);
+  return requestJson<GmwFeatureCollection>(`/api/layers/gmw${qs}`, { signal });
 }
 
 export function prioritizeAudits(
-  payload: AuditPrioritizeRequest
+  payload: AuditPrioritizeRequest,
+  signal?: AbortSignal
 ): Promise<AuditPrioritizeResponse> {
   return requestJson<AuditPrioritizeResponse>("/api/audit/prioritize", {
     method: "POST",
     body: JSON.stringify(payload),
+    signal,
   });
 }

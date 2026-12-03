@@ -15,6 +15,58 @@ from backend.services.sufficiency import evaluate_sufficiency
 from backend.services.verdict import evaluate_verdict
 
 
+_CACHE: dict[str, Any] = {
+    "claims": None,
+    "by_id": None,
+    "gmw_features": None,
+}
+
+
+def warm_cache(db_path: Path | None = None) -> None:
+    """Precompute and cache all evaluated claims, overlaps, counterfactuals, and GMW features."""
+    evaluated = evaluate_all_claims(db_path=db_path)
+    with get_connection(db_path) as conn:
+        gmw_rows = conn.execute(
+            "SELECT gmw_id, baseline_year, area_ha, geometry_geojson FROM gmw_baseline ORDER BY id"
+        ).fetchall()
+
+    _CACHE["claims"] = evaluated
+    _CACHE["by_id"] = {item["claim_id"]: item for item in evaluated}
+    _CACHE["gmw_features"] = [
+        {
+            "type": "Feature",
+            "properties": {
+                "gmw_id": row["gmw_id"],
+                "baseline_year": row["baseline_year"],
+                "area_ha": row["area_ha"],
+            },
+            "geometry": json.loads(row["geometry_geojson"]),
+        }
+        for row in gmw_rows
+    ]
+
+
+def get_cached_claims(db_path: Path | None = None) -> list[dict[str, Any]]:
+    """Return precomputed claim evaluations from memory (<1ms)."""
+    if _CACHE["claims"] is None:
+        warm_cache(db_path=db_path)
+    return _CACHE["claims"]
+
+
+def get_cached_claim_detail(claim_id: str, db_path: Path | None = None) -> dict[str, Any] | None:
+    """Return O(1) precomputed claim dossier by ID."""
+    if _CACHE["by_id"] is None:
+        warm_cache(db_path=db_path)
+    return _CACHE["by_id"].get(claim_id)
+
+
+def get_cached_gmw_features(db_path: Path | None = None) -> list[dict[str, Any]]:
+    """Return pre-parsed GMW GeoJSON features from memory."""
+    if _CACHE["gmw_features"] is None:
+        warm_cache(db_path=db_path)
+    return _CACHE["gmw_features"]
+
+
 def evaluate_all_claims(db_path: Path | None = None) -> list[dict[str, Any]]:
     """Load claims, time series, and GMW baseline from SQLite and evaluate every claim."""
     with get_connection(db_path) as conn:

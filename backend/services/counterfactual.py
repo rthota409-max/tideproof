@@ -11,6 +11,14 @@ from sklearn.neighbors import NearestNeighbors
 from sklearn.preprocessing import StandardScaler
 
 
+def _clean_float(val: float, decimals: int = 4) -> float:
+    """Round float and snap near-zero values (< 0.005) to 0.0 to avoid '-0.00' in UI."""
+    if abs(val) < 0.005:
+        return 0.0
+    rounded = round(float(val), decimals)
+    return 0.0 if rounded == 0.0 else rounded
+
+
 def _date_to_year_frac(ym: str) -> float:
     """Convert YYYY-MM string to fractional year."""
     year, month = map(int, ym.split("-"))
@@ -192,16 +200,16 @@ def run_counterfactual_analysis(
     return {
         "matched_control_ids": matched_ids,
         "matched_control_count": len(matched_ids),
-        "delta_claim": round(delta_claim, 4),
-        "delta_controls_mean": round(delta_controls_mean, 4),
-        "delta_controls_std": round(delta_controls_std, 4),
-        "did_effect_size": round(did_effect, 4),
-        "z_score": round(float(z_score), 2),
+        "delta_claim": _clean_float(delta_claim, 4),
+        "delta_controls_mean": _clean_float(delta_controls_mean, 4),
+        "delta_controls_std": _clean_float(delta_controls_std, 4),
+        "did_effect_size": _clean_float(did_effect, 4),
+        "z_score": _clean_float(float(z_score), 2),
         "percentile_rank": round(percentile_rank, 1),
         "p_value": round(p_value, 4),
-        "pre_planting_ndvi_delta": round(pre_claim_mean - pre_ctrl_mean, 4),
-        "post_planting_ndvi_delta": round(post_claim_mean - post_ctrl_mean, 4),
-        "ndvi_slope_per_year": round(claim_post_slope, 4),
-        "control_slope_per_year": round(control_post_slope, 4),
+        "pre_planting_ndvi_delta": _clean_float(pre_claim_mean - pre_ctrl_mean, 4),
+        "post_planting_ndvi_delta": _clean_float(post_claim_mean - post_ctrl_mean, 4),
+        "ndvi_slope_per_year": _clean_float(claim_post_slope, 4),
+        "control_slope_per_year": _clean_float(control_post_slope, 4),
         "time_series": aligned_series,
     }

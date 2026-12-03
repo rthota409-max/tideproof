@@ -65,13 +65,13 @@ export function App() {
               }`}
             >
               <ListChecks className="w-4 h-4 shrink-0" />
-              <span>Audit Intelligence</span>
+              <span>Inspection Planner</span>
             </button>
           </nav>
         </div>
 
-        <span className="hidden md:inline-block text-xs text-[#64748B]">
-          Team EcoVoxels
+        <span className="hidden lg:inline-block text-[11px] text-[#64748B] bg-[#F8FAFC] border border-[#E2E8F0] px-2.5 py-1 rounded-md">
+          Pre-Cached Synthetic / Demo Data — Pichavaram Coastal Corridor
         </span>
       </header>
 
@@ -92,6 +92,11 @@ export function App() {
           <AuditIntelligencePage onOpenVerification={handleOpenVerification} />
         )}
       </main>
+
+      <footer className="bg-white border-t border-[#E2E8F0] px-6 py-2 text-[11px] text-[#64748B] flex items-center justify-between">
+        <span>Pre-Cached Synthetic / Demo Data — Pichavaram Coastal Corridor</span>
+        <span>TideProof · Team EcoVoxels</span>
+      </footer>
     </div>
   );
 }

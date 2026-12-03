@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
-import json
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query
 from shapely.geometry import box, shape
 
-from backend.database import get_connection
+from backend.services.evaluator import get_cached_gmw_features
 
 router = APIRouter(prefix="/api/layers", tags=["layers"])
 
@@ -27,25 +26,13 @@ def get_gmw_baseline(bbox: str | None = Query(default=None)) -> dict[str, Any]:
                 detail="bbox must be formatted as 'minLon,minLat,maxLon,maxLat'",
             ) from exc
 
-    with get_connection() as conn:
-        rows = conn.execute("SELECT gmw_id, baseline_year, area_ha, geometry_geojson FROM gmw_baseline ORDER BY id").fetchall()
-
-    features: list[dict[str, Any]] = []
-    for row in rows:
-        geom_dict = json.loads(row["geometry_geojson"])
-        if bbox_poly is not None and not shape(geom_dict).intersects(bbox_poly):
-            continue
-        features.append(
-            {
-                "type": "Feature",
-                "properties": {
-                    "gmw_id": row["gmw_id"],
-                    "baseline_year": row["baseline_year"],
-                    "area_ha": row["area_ha"],
-                },
-                "geometry": geom_dict,
-            }
-        )
+    cached_features = get_cached_gmw_features()
+    if bbox_poly is None:
+        features = cached_features
+    else:
+        features = [
+            f for f in cached_features if shape(f["geometry"]).intersects(bbox_poly)
+        ]
 
     return {
         "type": "FeatureCollection",

@@ -19,6 +19,7 @@ const QUEUE_FILTERS: Array<{ value: QueueFilter; label: string }> = [
 
 export function AuditIntelligencePage({ onOpenVerification }: AuditIntelligencePageProps) {
   const [budgetCount, setBudgetCount] = useState<number>(6);
+  const [debouncedBudget, setDebouncedBudget] = useState<number>(6);
   const [queueFilter, setQueueFilter] = useState<QueueFilter>("ALL_PRIORITY");
   const [data, setData] = useState<AuditPrioritizeResponse | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -27,36 +28,46 @@ export function AuditIntelligencePage({ onOpenVerification }: AuditIntelligenceP
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [detailCache, setDetailCache] = useState<Record<string, ClaimDetail>>({});
 
+  // 150ms debounce on slider changes
   useEffect(() => {
-    let cancelled = false;
-    async function loadQueue() {
-      try {
-        setLoading(true);
-        const verdicts: Verdict[] =
-          queueFilter === "ALL_PRIORITY"
-            ? ["CONTRADICTED", "DISPUTED", "NOT YET VERIFIABLE", "CONSISTENT"]
-            : [queueFilter];
-        const res = await prioritizeAudits({
-          budget_count: budgetCount,
-          filters: { verdicts },
-        });
-        if (!cancelled) {
-          setData(res);
-          setError(null);
+    const timer = window.setTimeout(() => {
+      setDebouncedBudget(budgetCount);
+    }, 150);
+    return () => window.clearTimeout(timer);
+  }, [budgetCount]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true);
+
+    const verdicts: Verdict[] =
+      queueFilter === "ALL_PRIORITY"
+        ? ["CONTRADICTED", "DISPUTED", "NOT YET VERIFIABLE", "CONSISTENT"]
+        : [queueFilter];
+
+    prioritizeAudits(
+      {
+        budget_count: debouncedBudget,
+        filters: { verdicts },
+      },
+      controller.signal
+    )
+      .then((res) => {
+        setData(res);
+        setError(null);
+      })
+      .catch((err) => {
+        if (err instanceof Error && err.name === "AbortError") return;
+        setError(err instanceof Error ? err.message : "Failed to compute audit queue");
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setLoading(false);
         }
-      } catch (err) {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : "Failed to compute audit queue");
-        }
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    }
-    loadQueue();
-    return () => {
-      cancelled = true;
-    };
-  }, [budgetCount, queueFilter]);
+      });
+
+    return () => controller.abort();
+  }, [debouncedBudget, queueFilter]);
 
   const handleToggleRow = async (claimId: string) => {
     if (expandedId === claimId) {
@@ -90,7 +101,7 @@ export function AuditIntelligencePage({ onOpenVerification }: AuditIntelligenceP
             <div className="flex items-center gap-2">
               <SlidersHorizontal className="w-4 h-4 text-[#0F766E]" />
               <h1 className="text-base font-semibold text-[#0F172A]">
-                Audit Budget Simulator
+                Inspection Planner
               </h1>
             </div>
             <p className="text-xs text-[#64748B] mt-0.5">

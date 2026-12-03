@@ -1,8 +1,8 @@
 """Offline seed script to populate TideProof SQLite DB with Pichavaram demo data.
 
 Generates:
-- Historical Global Mangrove Watch (GMW) 2020 baseline polygons
-- 24 restoration claims covering CONSISTENT, CONTRADICTED, NOT YET VERIFIABLE, and DISPUTED
+- Historical Global Mangrove Watch (GMW) 2020 baseline polygons inside Pichavaram backwaters
+- 24 restoration claims with irregular 6-10 vertex organic polygons covering all 4 verdicts
 - 150 environmentally comparable coastal control patches with quarterly 2018-2025 NDVI/MNDWI
 """
 
@@ -15,10 +15,9 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+from shapely import transform as shapely_transform
 from shapely.geometry import Polygon, mapping
-from shapely.ops import transform
 
-# Ensure project root is importable when running as `python data_pipeline/seed_data.py`
 ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
@@ -30,7 +29,6 @@ REF_LAT_RAD = math.radians(11.43)
 METERS_PER_DEG_LON = 111_320.0 * math.cos(REF_LAT_RAD)
 METERS_PER_DEG_LAT = 110_574.0
 
-# Quarterly dates from 2018-01 to 2025-10 (32 observations per plot)
 QUARTERLY_DATES = [
     f"{year}-{month:02d}"
     for year in range(2018, 2026)
@@ -38,24 +36,39 @@ QUARTERLY_DATES = [
 ]
 
 
-def _make_rect_polygon(center_lon: float, center_lat: float, width_deg: float, height_deg: float) -> Polygon:
-    """Create a closed rectangular Shapely Polygon around (center_lon, center_lat)."""
-    hw = width_deg / 2.0
-    hh = height_deg / 2.0
-    return Polygon(
-        [
-            (round(center_lon - hw, 6), round(center_lat - hh, 6)),
-            (round(center_lon + hw, 6), round(center_lat - hh, 6)),
-            (round(center_lon + hw, 6), round(center_lat + hh, 6)),
-            (round(center_lon - hw, 6), round(center_lat + hh, 6)),
-            (round(center_lon - hw, 6), round(center_lat - hh, 6)),
-        ]
-    )
+def _make_organic_polygon(
+    center_lon: float,
+    center_lat: float,
+    rx_deg: float,
+    ry_deg: float,
+    rng: np.random.Generator,
+    n_vertices: int = 8,
+    irregularity: float = 0.22,
+) -> Polygon:
+    """Create a realistic 6-10 vertex irregular convex-ish mangrove parcel polygon."""
+    angles = np.linspace(0, 2 * math.pi, n_vertices, endpoint=False)
+    angles += rng.uniform(-0.18, 0.18, size=n_vertices)
+    angles.sort()
+
+    coords: list[tuple[float, float]] = []
+    for angle in angles:
+        scale = float(rng.uniform(1.0 - irregularity, 1.0 + irregularity))
+        lon = round(center_lon + rx_deg * scale * math.cos(angle), 6)
+        lat = round(center_lat + ry_deg * scale * math.sin(angle), 6)
+        coords.append((lon, lat))
+    coords.append(coords[0])
+    poly = Polygon(coords)
+    if not poly.is_valid:
+        poly = poly.buffer(0)
+    return poly
 
 
 def _to_local_meters(geom: Polygon) -> Polygon:
     """Project WGS84 polygon to local tangent-plane meters for area/overlap calculation."""
-    return transform(lambda x, y: (x * METERS_PER_DEG_LON, y * METERS_PER_DEG_LAT), geom)
+    return shapely_transform(
+        geom,
+        lambda coords: coords * [METERS_PER_DEG_LON, METERS_PER_DEG_LAT],
+    )
 
 
 def _area_hectares(geom: Polygon) -> float:
@@ -72,21 +85,21 @@ def _gmw_overlap_pct(claim_poly: Polygon, gmw_polys: list[Polygon]) -> float:
     return round(min(max((overlap_area / claim_m.area) * 100.0, 0.0), 100.0), 2)
 
 
-def _build_gmw_baseline() -> list[dict[str, Any]]:
-    """Create 8 historical GMW 2020 intact mangrove polygons in the Pichavaram corridor."""
+def _build_gmw_baseline(rng: np.random.Generator) -> list[dict[str, Any]]:
+    """Create 8 historical GMW 2020 intact mangrove polygons inside Pichavaram backwaters."""
     specs = [
-        ("GMW-2020-001", 79.7760, 11.4340, 0.0055, 0.0045),
-        ("GMW-2020-002", 79.7840, 11.4380, 0.0060, 0.0040),
-        ("GMW-2020-003", 79.7920, 11.4320, 0.0050, 0.0050),
-        ("GMW-2020-004", 79.7800, 11.4250, 0.0065, 0.0038),
-        ("GMW-2020-005", 79.7890, 11.4210, 0.0048, 0.0042),
-        ("GMW-2020-006", 79.7980, 11.4280, 0.0052, 0.0046),
-        ("GMW-2020-007", 79.7730, 11.4180, 0.0045, 0.0038),
-        ("GMW-2020-008", 79.8040, 11.4190, 0.0058, 0.0040),
+        ("GMW-2020-001", 79.7790, 11.4340, 0.0028, 0.0022, 8),
+        ("GMW-2020-002", 79.7860, 11.4375, 0.0030, 0.0021, 9),
+        ("GMW-2020-003", 79.7930, 11.4315, 0.0026, 0.0024, 7),
+        ("GMW-2020-004", 79.7820, 11.4255, 0.0032, 0.0020, 8),
+        ("GMW-2020-005", 79.7895, 11.4215, 0.0025, 0.0021, 7),
+        ("GMW-2020-006", 79.7975, 11.4275, 0.0026, 0.0022, 9),
+        ("GMW-2020-007", 79.7760, 11.4190, 0.0023, 0.0019, 6),
+        ("GMW-2020-008", 79.7990, 11.4200, 0.0024, 0.0020, 8),
     ]
     rows = []
-    for gmw_id, lon, lat, w, h in specs:
-        poly = _make_rect_polygon(lon, lat, w, h)
+    for gmw_id, lon, lat, rx, ry, nv in specs:
+        poly = _make_organic_polygon(lon, lat, rx, ry, rng, n_vertices=nv, irregularity=0.18)
         rows.append(
             {
                 "gmw_id": gmw_id,
@@ -100,7 +113,7 @@ def _build_gmw_baseline() -> list[dict[str, Any]]:
 
 
 def _build_claim_specs() -> list[dict[str, Any]]:
-    """Define 24 restoration claim specifications covering all 4 audit verdicts."""
+    """Define 24 restoration claims strictly inside the Pichavaram estuary/backwaters."""
     return [
         # --- 8 CONSISTENT claims (low GMW overlap, strong post-planting NDVI gain) ---
         {
@@ -109,7 +122,7 @@ def _build_claim_specs() -> list[dict[str, Any]]:
             "community_name": "Killai Fisherfolk Collective",
             "site_name": "Killai North Mudflat A",
             "claimed_planting_date": "2020-07-15",
-            "lon": 79.7660, "lat": 11.4440, "w": 0.0042, "h": 0.0036,
+            "lon": 79.7720, "lat": 11.4425, "rx": 0.0021, "ry": 0.0018, "nv": 8,
             "cloud_cover_pct": 12.4, "observation_count": 31,
             "scenario": "consistent",
             "community_notes": "Community-led Rhizophora apiculata canal-bank planting on barren tidal flat.",
@@ -120,7 +133,7 @@ def _build_claim_specs() -> list[dict[str, Any]]:
             "community_name": "Pichavaram Gram Sabha",
             "site_name": "Vellar Channel Fringe B",
             "claimed_planting_date": "2020-01-20",
-            "lon": 79.7740, "lat": 11.4460, "w": 0.0038, "h": 0.0032,
+            "lon": 79.7785, "lat": 11.4445, "rx": 0.0019, "ry": 0.0016, "nv": 7,
             "cloud_cover_pct": 14.8, "observation_count": 30,
             "scenario": "consistent",
             "community_notes": "Fish-bone tidal channel restoration with Avicennia marina.",
@@ -131,7 +144,7 @@ def _build_claim_specs() -> list[dict[str, Any]]:
             "community_name": "MGR Nagar Women Self-Help Group",
             "site_name": "MGR Nagar Lagoon East",
             "claimed_planting_date": "2021-04-10",
-            "lon": 79.7820, "lat": 11.4470, "w": 0.0045, "h": 0.0035,
+            "lon": 79.7850, "lat": 11.4450, "rx": 0.0022, "ry": 0.0017, "nv": 9,
             "cloud_cover_pct": 11.2, "observation_count": 31,
             "scenario": "consistent",
             "community_notes": "Nursery-raised seedlings transplanted after monsoon salinity drop.",
@@ -142,7 +155,7 @@ def _build_claim_specs() -> list[dict[str, Any]]:
             "community_name": "Chidambaram Estuary Council",
             "site_name": "Chidambaram South Shoal",
             "claimed_planting_date": "2019-10-05",
-            "lon": 79.7900, "lat": 11.4450, "w": 0.0040, "h": 0.0034,
+            "lon": 79.7915, "lat": 11.4435, "rx": 0.0020, "ry": 0.0017, "nv": 8,
             "cloud_cover_pct": 16.5, "observation_count": 32,
             "scenario": "consistent",
             "community_notes": "Hydrological reconnection and mixed mangrove species establishment.",
@@ -153,7 +166,7 @@ def _build_claim_specs() -> list[dict[str, Any]]:
             "community_name": "T.S. Pettai Youth Guild",
             "site_name": "Pettai Creek Restoration",
             "claimed_planting_date": "2021-07-01",
-            "lon": 79.7980, "lat": 11.4440, "w": 0.0036, "h": 0.0030,
+            "lon": 79.7975, "lat": 11.4415, "rx": 0.0018, "ry": 0.0015, "nv": 7,
             "cloud_cover_pct": 18.0, "observation_count": 29,
             "scenario": "consistent",
             "community_notes": "Buffer zone rehabilitation adjacent to aquaculture bunds.",
@@ -164,7 +177,7 @@ def _build_claim_specs() -> list[dict[str, Any]]:
             "community_name": "Kille Backwater Society",
             "site_name": "Kille Spit Plot 2",
             "claimed_planting_date": "2020-10-18",
-            "lon": 79.8060, "lat": 11.4420, "w": 0.0034, "h": 0.0028,
+            "lon": 79.8020, "lat": 11.4385, "rx": 0.0017, "ry": 0.0014, "nv": 6,
             "cloud_cover_pct": 15.1, "observation_count": 30,
             "scenario": "consistent",
             "community_notes": "Dense propagule planting along sheltered inner mudbank.",
@@ -175,7 +188,7 @@ def _build_claim_specs() -> list[dict[str, Any]]:
             "community_name": "Pazhayar Boatmen Union",
             "site_name": "Pazhayar Tidal Flat West",
             "claimed_planting_date": "2022-01-12",
-            "lon": 79.7660, "lat": 11.4080, "w": 0.0040, "h": 0.0032,
+            "lon": 79.7715, "lat": 11.4135, "rx": 0.0020, "ry": 0.0016, "nv": 8,
             "cloud_cover_pct": 13.7, "observation_count": 30,
             "scenario": "consistent",
             "community_notes": "Post-cyclone degraded flat replanted with native Bruguiera.",
@@ -186,20 +199,21 @@ def _build_claim_specs() -> list[dict[str, Any]]:
             "community_name": "Coleroon Delta Cooperative",
             "site_name": "Coleroon North Bank",
             "claimed_planting_date": "2021-01-25",
-            "lon": 79.7750, "lat": 11.4060, "w": 0.0044, "h": 0.0030,
+            "lon": 79.7785, "lat": 11.4125, "rx": 0.0021, "ry": 0.0015, "nv": 9,
             "cloud_cover_pct": 19.3, "observation_count": 29,
             "scenario": "consistent",
             "community_notes": "Silt-trap assisted mangrove colonization along northern channel.",
         },
 
-        # --- 6 CONTRADICTED claims (3 pre-existing GMW canopy, 3 flat/declining mudflat) ---
+        # --- 6 CONTRADICTED claims (3 varied pre-existing GMW canopy, 3 flat/declining mudflat) ---
         {
             "claim_code": "CLM-2024-009",
             "organization_name": "Verdant Carbon Ventures",
             "community_name": "Killai North Hamlet",
             "site_name": "Pichavaram Core Block 1",
             "claimed_planting_date": "2021-04-01",
-            "lon": 79.7760, "lat": 11.4340, "w": 0.0046, "h": 0.0038,  # Overlaps GMW-2020-001
+            # Slightly offset from GMW-2020-001 so overlap is ~72-82%, not 100%
+            "lon": 79.7798, "lat": 11.4345, "rx": 0.0023, "ry": 0.0019, "nv": 8,
             "cloud_cover_pct": 14.0, "observation_count": 31,
             "scenario": "contradicted_preexisting",
             "community_notes": "Claimed as new plantation; boundaries overlap mature reserve canopy.",
@@ -210,7 +224,8 @@ def _build_claim_specs() -> list[dict[str, Any]]:
             "community_name": "Pichavaram East Ward",
             "site_name": "Central Island Canopy",
             "claimed_planting_date": "2022-01-10",
-            "lon": 79.7840, "lat": 11.4380, "w": 0.0050, "h": 0.0034,  # Overlaps GMW-2020-002
+            # Offset from GMW-2020-002 for ~82-92% overlap
+            "lon": 79.7864, "lat": 11.4378, "rx": 0.0024, "ry": 0.0018, "nv": 9,
             "cloud_cover_pct": 11.8, "observation_count": 32,
             "scenario": "contradicted_preexisting",
             "community_notes": "Submitted under enrichment planting; historical imagery shows intact forest.",
@@ -221,21 +236,22 @@ def _build_claim_specs() -> list[dict[str, Any]]:
             "community_name": "Samiyarpettai Fisher Group",
             "site_name": "Eastern Reserve Fringe",
             "claimed_planting_date": "2020-10-05",
-            "lon": 79.7920, "lat": 11.4320, "w": 0.0044, "h": 0.0042,  # Overlaps GMW-2020-003
+            # Offset from GMW-2020-003 for ~65-78% overlap
+            "lon": 79.7942, "lat": 11.4310, "rx": 0.0022, "ry": 0.0020, "nv": 7,
             "cloud_cover_pct": 15.6, "observation_count": 30,
             "scenario": "contradicted_preexisting",
-            "community_notes": "Reported 40+ ha planted; GMW 2020 baseline already covers >80% of plot.",
+            "community_notes": "Reported enrichment planting; GMW 2020 baseline already covers majority of plot.",
         },
         {
             "claim_code": "CLM-2024-012",
             "organization_name": "Estuary Offset Partners",
             "community_name": "Mudasalodai Settlers",
-            "site_name": "Outer Sandbar Plot A",
+            "site_name": "Inner Sandbar Plot A",
             "claimed_planting_date": "2020-04-12",
-            "lon": 79.8120, "lat": 11.4340, "w": 0.0040, "h": 0.0032,
+            "lon": 79.8035, "lat": 11.4320, "rx": 0.0018, "ry": 0.0015, "nv": 7,
             "cloud_cover_pct": 16.2, "observation_count": 30,
             "scenario": "contradicted_flat",
-            "community_notes": "High wave-energy sandbar; seedlings reportedly washed out after monsoon.",
+            "community_notes": "High tidal-scour sandbar; seedlings washed out after northeast monsoon.",
         },
         {
             "claim_code": "CLM-2024-013",
@@ -243,7 +259,7 @@ def _build_claim_specs() -> list[dict[str, Any]]:
             "community_name": "Kudikadu Coastal Ward",
             "site_name": "Hyper-Saline Pan West",
             "claimed_planting_date": "2021-01-18",
-            "lon": 79.8120, "lat": 11.4250, "w": 0.0038, "h": 0.0030,
+            "lon": 79.8030, "lat": 11.4250, "rx": 0.0018, "ry": 0.0014, "nv": 8,
             "cloud_cover_pct": 17.4, "observation_count": 29,
             "scenario": "contradicted_flat",
             "community_notes": "No measurable canopy emergence; plot remains bare hypersaline mudflat.",
@@ -254,7 +270,7 @@ def _build_claim_specs() -> list[dict[str, Any]]:
             "community_name": "Parangipettai Unit",
             "site_name": "Southern Breach Zone",
             "claimed_planting_date": "2020-07-22",
-            "lon": 79.7840, "lat": 11.4060, "w": 0.0042, "h": 0.0030,
+            "lon": 79.7845, "lat": 11.4130, "rx": 0.0020, "ry": 0.0015, "nv": 6,
             "cloud_cover_pct": 14.5, "observation_count": 31,
             "scenario": "contradicted_flat",
             "community_notes": "Tidal inundation persisted; NDVI trajectory tracks unplanted mudflats.",
@@ -267,7 +283,7 @@ def _build_claim_specs() -> list[dict[str, Any]]:
             "community_name": "Killai Youth Brigade",
             "site_name": "Recent Nursery Outplant 1",
             "claimed_planting_date": "2024-11-15",
-            "lon": 79.7930, "lat": 11.4070, "w": 0.0036, "h": 0.0028,
+            "lon": 79.7910, "lat": 11.4135, "rx": 0.0018, "ry": 0.0014, "nv": 7,
             "cloud_cover_pct": 18.2, "observation_count": 28,
             "scenario": "unverifiable_recent",
             "community_notes": "Planted Nov 2024; canopy still below Sentinel-2 detection threshold.",
@@ -278,7 +294,7 @@ def _build_claim_specs() -> list[dict[str, Any]]:
             "community_name": "Pichavaram Women Guild",
             "site_name": "Recent Creek Bank 2",
             "claimed_planting_date": "2025-02-10",
-            "lon": 79.8020, "lat": 11.4070, "w": 0.0034, "h": 0.0028,
+            "lon": 79.7975, "lat": 11.4135, "rx": 0.0017, "ry": 0.0014, "nv": 8,
             "cloud_cover_pct": 21.0, "observation_count": 27,
             "scenario": "unverifiable_recent",
             "community_notes": "Planted Feb 2025; insufficient post-planting observation window.",
@@ -289,10 +305,10 @@ def _build_claim_specs() -> list[dict[str, Any]]:
             "community_name": "Samiyarpettai Micro-Plot",
             "site_name": "Pocket Strip Alpha",
             "claimed_planting_date": "2021-07-10",
-            "lon": 79.8100, "lat": 11.4070, "w": 0.00045, "h": 0.00045,  # ~0.24 ha (< 0.4 ha)
+            "lon": 79.8025, "lat": 11.4135, "rx": 0.00026, "ry": 0.00026, "nv": 6,
             "cloud_cover_pct": 15.0, "observation_count": 29,
             "scenario": "unverifiable_small",
-            "community_notes": "Narrow 0.24 ha canal strip; high mixed-pixel contamination at 10m.",
+            "community_notes": "Narrow <0.3 ha canal strip; high mixed-pixel contamination at 10m.",
         },
         {
             "claim_code": "CLM-2024-018",
@@ -300,10 +316,10 @@ def _build_claim_specs() -> list[dict[str, Any]]:
             "community_name": "Vellar Micro-Nursery",
             "site_name": "Pocket Strip Beta",
             "claimed_planting_date": "2022-04-05",
-            "lon": 79.8140, "lat": 11.4070, "w": 0.00050, "h": 0.00050,  # ~0.30 ha (< 0.4 ha)
+            "lon": 79.8045, "lat": 11.4150, "rx": 0.00028, "ry": 0.00028, "nv": 7,
             "cloud_cover_pct": 17.5, "observation_count": 28,
             "scenario": "unverifiable_small",
-            "community_notes": "Small 0.30 ha bund demonstration plot; sub-pixel edge effects dominate.",
+            "community_notes": "Small <0.35 ha bund demonstration plot; sub-pixel edge effects dominate.",
         },
         {
             "claim_code": "CLM-2024-019",
@@ -311,7 +327,7 @@ def _build_claim_specs() -> list[dict[str, Any]]:
             "community_name": "Monsoon Belt Collective",
             "site_name": "Cloud-Obscured Inlet A",
             "claimed_planting_date": "2021-10-12",
-            "lon": 79.8120, "lat": 11.4430, "w": 0.0038, "h": 0.0030,
+            "lon": 79.8035, "lat": 11.4430, "rx": 0.0018, "ry": 0.0015, "nv": 8,
             "cloud_cover_pct": 64.5, "observation_count": 11,
             "scenario": "unverifiable_cloudy",
             "community_notes": "Persistent coastal cloud and haze; <35% valid clear-sky acquisitions.",
@@ -322,7 +338,7 @@ def _build_claim_specs() -> list[dict[str, Any]]:
             "community_name": "Outer Spit Collective",
             "site_name": "Cloud-Obscured Inlet B",
             "claimed_planting_date": "2022-07-08",
-            "lon": 79.8130, "lat": 11.4150, "w": 0.0036, "h": 0.0030,
+            "lon": 79.8035, "lat": 11.4190, "rx": 0.0018, "ry": 0.0015, "nv": 7,
             "cloud_cover_pct": 71.8, "observation_count": 9,
             "scenario": "unverifiable_cloudy",
             "community_notes": "Severe seasonal cloud cover prevents reliable post-planting trend fit.",
@@ -335,7 +351,7 @@ def _build_claim_specs() -> list[dict[str, Any]]:
             "community_name": "Killai South Panchayat",
             "site_name": "Shared Creek Parcel West",
             "claimed_planting_date": "2021-04-15",
-            "lon": 79.7660, "lat": 11.4250, "w": 0.0044, "h": 0.0034,
+            "lon": 79.7705, "lat": 11.4255, "rx": 0.0022, "ry": 0.0017, "nv": 8,
             "cloud_cover_pct": 14.2, "observation_count": 30,
             "scenario": "disputed",
             "community_notes": "Boundary overlaps eastern parcel claimed by Vellar Estuary Cooperative.",
@@ -346,7 +362,7 @@ def _build_claim_specs() -> list[dict[str, Any]]:
             "community_name": "Vellar South Ward",
             "site_name": "Shared Creek Parcel East",
             "claimed_planting_date": "2021-06-20",
-            "lon": 79.7685, "lat": 11.4250, "w": 0.0044, "h": 0.0034,  # Intersects CLM-2024-021
+            "lon": 79.7728, "lat": 11.4255, "rx": 0.0022, "ry": 0.0017, "nv": 9,
             "cloud_cover_pct": 15.8, "observation_count": 29,
             "scenario": "disputed",
             "community_notes": "Conflicting registry submission overlapping Coromandel Blue Carbon plot.",
@@ -357,7 +373,7 @@ def _build_claim_specs() -> list[dict[str, Any]]:
             "community_name": "Chidambaram Tidal Group",
             "site_name": "Disputed Lagoon North",
             "claimed_planting_date": "2020-10-10",
-            "lon": 79.7660, "lat": 11.4340, "w": 0.0040, "h": 0.0034,
+            "lon": 79.7710, "lat": 11.4345, "rx": 0.0020, "ry": 0.0017, "nv": 7,
             "cloud_cover_pct": 16.0, "observation_count": 31,
             "scenario": "disputed",
             "community_notes": "Double-counted polygon boundary with Tamil Coastal Stewardship.",
@@ -368,7 +384,7 @@ def _build_claim_specs() -> list[dict[str, Any]]:
             "community_name": "Pazhayar Tidal Group",
             "site_name": "Disputed Lagoon South",
             "claimed_planting_date": "2021-01-05",
-            "lon": 79.7660, "lat": 11.4320, "w": 0.0040, "h": 0.0034,  # Intersects CLM-2024-023
+            "lon": 79.7710, "lat": 11.4326, "rx": 0.0020, "ry": 0.0017, "nv": 8,
             "cloud_cover_pct": 14.9, "observation_count": 30,
             "scenario": "disputed",
             "community_notes": "Overlapping spatial boundary requires field boundary adjudication.",
@@ -377,13 +393,11 @@ def _build_claim_specs() -> list[dict[str, Any]]:
 
 
 def _quarter_index(date_str: str) -> float:
-    """Convert YYYY-MM string to fractional year."""
     year, month = map(int, date_str.split("-"))
     return year + (month - 1) / 12.0
 
 
 def _planting_year_frac(iso_date: str) -> float:
-    """Convert YYYY-MM-DD string to fractional year."""
     year, month, day = map(int, iso_date.split("-"))
     return year + (month - 1) / 12.0 + (day - 1) / 365.0
 
@@ -396,38 +410,31 @@ def _generate_series_point(
     rng: np.random.Generator,
     cloud_cover_pct: float,
 ) -> tuple[float, float, float]:
-    """Generate realistic (ndvi, mndwi, valid_pixel_ratio) for a quarter."""
     seasonal = 0.025 * math.sin(2 * math.pi * (t - 0.1))
     noise = float(rng.normal(0.0, 0.015))
     water_noise = float(rng.normal(0.0, 0.018))
 
     if is_control:
-        # Unplanted tidal mudflat/degraded control twin
         ndvi = 0.14 + seasonal + 0.004 * (t - 2018.0) + noise
         mndwi = 0.28 - seasonal * 0.8 + water_noise
     elif scenario == "consistent":
         elapsed = max(0.0, t - t_plant)
-        # Logistic greening curve reaching +0.25 to +0.34 above baseline
         gain = 0.30 / (1.0 + math.exp(-1.5 * (elapsed - 1.6))) if elapsed > 0 else 0.0
         ndvi = 0.14 + gain + seasonal + noise
         mndwi = 0.29 - (gain * 1.25) - seasonal * 0.7 + water_noise
     elif scenario == "contradicted_preexisting":
-        # Already mature mangrove canopy since 2018
         ndvi = 0.58 + seasonal + noise
         mndwi = -0.18 - seasonal * 0.5 + water_noise
     elif scenario in ("contradicted_flat", "unverifiable_recent"):
-        # Flat or slight washout relative to mudflats
         ndvi = 0.13 + seasonal + noise
         mndwi = 0.30 - seasonal * 0.6 + water_noise
     elif scenario == "unverifiable_small":
-        # Mixed water/vegetation edge noise
         ndvi = 0.19 + seasonal + float(rng.normal(0.0, 0.035))
         mndwi = 0.22 - seasonal * 0.6 + float(rng.normal(0.0, 0.04))
     elif scenario == "unverifiable_cloudy":
-        # Sparse, noisy observations
         ndvi = 0.20 + seasonal + float(rng.normal(0.0, 0.045))
         mndwi = 0.20 + float(rng.normal(0.0, 0.045))
-    else:  # disputed: moderate greening but boundary overlap
+    else:
         elapsed = max(0.0, t - t_plant)
         gain = 0.22 / (1.0 + math.exp(-1.3 * (elapsed - 1.8))) if elapsed > 0 else 0.0
         ndvi = 0.15 + gain + seasonal + noise
@@ -448,7 +455,7 @@ def seed_database(db_path: Path = DB_PATH) -> dict[str, Any]:
     rng = np.random.default_rng(42)
     init_db(db_path=db_path, reset=True)
 
-    gmw_rows = _build_gmw_baseline()
+    gmw_rows = _build_gmw_baseline(rng)
     gmw_polys = [r["geometry"] for r in gmw_rows]
 
     claim_specs = _build_claim_specs()
@@ -456,7 +463,15 @@ def seed_database(db_path: Path = DB_PATH) -> dict[str, Any]:
     claim_geoms: list[tuple[str, str, Polygon]] = []
 
     for spec in claim_specs:
-        poly = _make_rect_polygon(spec["lon"], spec["lat"], spec["w"], spec["h"])
+        poly = _make_organic_polygon(
+            spec["lon"],
+            spec["lat"],
+            spec["rx"],
+            spec["ry"],
+            rng,
+            n_vertices=spec["nv"],
+            irregularity=0.20,
+        )
         area_ha = _area_hectares(poly)
         gmw_pct = _gmw_overlap_pct(poly, gmw_polys)
         claim_geoms.append((spec["claim_code"], spec["organization_name"], poly))
@@ -501,7 +516,6 @@ def seed_database(db_path: Path = DB_PATH) -> dict[str, Any]:
         claim_id_rows = conn.execute("SELECT id, claim_code FROM claims ORDER BY id").fetchall()
         code_to_id = {row["claim_code"]: row["id"] for row in claim_id_rows}
 
-        # Assign 150 unique coastal control patches across the 24 claims (18*6 + 6*7 = 150)
         ts_rows: list[tuple[Any, ...]] = []
         control_counter = 1
 
@@ -534,7 +548,6 @@ def seed_database(db_path: Path = DB_PATH) -> dict[str, Any]:
         )
         conn.commit()
 
-        # Verification queries
         claim_count = conn.execute("SELECT COUNT(*) FROM claims").fetchone()[0]
         control_count = conn.execute(
             "SELECT COUNT(DISTINCT control_id) FROM time_series WHERE plot_type = 'control_pool'"
@@ -542,7 +555,6 @@ def seed_database(db_path: Path = DB_PATH) -> dict[str, Any]:
         ts_count = conn.execute("SELECT COUNT(*) FROM time_series").fetchone()[0]
         gmw_count = conn.execute("SELECT COUNT(*) FROM gmw_baseline").fetchone()[0]
 
-    # Detect geometric overlaps across claims using Shapely
     overlaps: list[tuple[str, str, str, str]] = []
     for i in range(len(claim_geoms)):
         code_a, org_a, poly_a = claim_geoms[i]
