@@ -1,26 +1,71 @@
 import type {
   AuditPrioritizeRequest,
   AuditPrioritizeResponse,
+  AuthUser,
   ClaimDetail,
   ClaimsListResponse,
   GmwFeatureCollection,
   LedgerResponse,
+  LoginResponse,
   ValidationResponse,
   Verdict,
+  WriteActionResponse,
 } from "../types/tideproof";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000";
+const TOKEN_STORAGE_KEY = "tideproof_auth_token";
+
+export function getStoredToken(): string | null {
+  return window.localStorage.getItem(TOKEN_STORAGE_KEY);
+}
+
+export function setStoredToken(token: string | null): void {
+  if (token) {
+    window.localStorage.setItem(TOKEN_STORAGE_KEY, token);
+  } else {
+    window.localStorage.removeItem(TOKEN_STORAGE_KEY);
+  }
+}
 
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
+  const token = getStoredToken();
+  const authHeader: Record<string, string> = token
+    ? { Authorization: `Bearer ${token}` }
+    : {};
+
   const res = await fetch(`${API_BASE}${path}`, {
-    headers: { "Content-Type": "application/json", ...init?.headers },
+    headers: {
+      "Content-Type": "application/json",
+      ...authHeader,
+      ...init?.headers,
+    },
     ...init,
   });
   if (!res.ok) {
     const text = await res.text();
-    throw new Error(`API ${res.status}: ${text || res.statusText}`);
+    let msg = text || res.statusText;
+    try {
+      const parsed = JSON.parse(text) as { detail?: string };
+      if (parsed.detail) msg = parsed.detail;
+    } catch {
+      // keep raw text
+    }
+    throw new Error(`API ${res.status}: ${msg}`);
   }
   return (await res.json()) as T;
+}
+
+export async function loginUser(username: string, password: string): Promise<LoginResponse> {
+  const res = await requestJson<LoginResponse>("/api/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ username, password }),
+  });
+  setStoredToken(res.access_token);
+  return res;
+}
+
+export async function fetchCurrentUser(): Promise<{ user: AuthUser }> {
+  return requestJson<{ user: AuthUser }>("/api/auth/me");
 }
 
 export function fetchClaims(
@@ -63,6 +108,36 @@ export function prioritizeAudits(
     body: JSON.stringify(payload),
     signal,
   });
+}
+
+export function submitCommunityEvidence(
+  claimId: string,
+  payload: { photo_count: number; sapling_count?: number; survival_notes: string }
+): Promise<WriteActionResponse> {
+  return requestJson<WriteActionResponse>(
+    `/api/claims/${encodeURIComponent(claimId)}/community-evidence`,
+    { method: "POST", body: JSON.stringify(payload) }
+  );
+}
+
+export function signoffReconciliation(
+  claimId: string,
+  auditNote: string
+): Promise<WriteActionResponse> {
+  return requestJson<WriteActionResponse>(
+    `/api/claims/${encodeURIComponent(claimId)}/reconcile-signoff`,
+    { method: "POST", body: JSON.stringify({ audit_note: auditNote }) }
+  );
+}
+
+export function logFieldInspection(
+  claimId: string,
+  payload: { inspection_notes: string; observed_survival_pct: number }
+): Promise<WriteActionResponse> {
+  return requestJson<WriteActionResponse>(
+    `/api/claims/${encodeURIComponent(claimId)}/field-inspection`,
+    { method: "POST", body: JSON.stringify(payload) }
+  );
 }
 
 export function fetchLedger(signal?: AbortSignal): Promise<LedgerResponse> {

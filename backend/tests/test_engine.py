@@ -166,11 +166,18 @@ def test_source_reconciliation_discrepancies() -> None:
     assert len(rec["rationale"]) == 3
 
 
+def _auditor_headers() -> dict[str, str]:
+    res = client.post("/api/auth/login", json={"username": "auditor", "password": "tideproof123"})
+    assert res.status_code == 200
+    return {"Authorization": f"Bearer {res.json()['access_token']}"}
+
+
 def test_sha256_ledger_tamper_and_reset() -> None:
+    headers = _auditor_headers()
     clean = client.get("/api/ledger")
     assert clean.status_code == 200
     assert clean.json()["valid"] is True
-    assert clean.json()["total_blocks"] == 28
+    assert clean.json()["total_blocks"] >= 28
     head_hash = clean.json()["latest_block_hash"]
 
     # Anchored hash verification (matching vs mismatched)
@@ -184,7 +191,7 @@ def test_sha256_ledger_tamper_and_reset() -> None:
     assert anchor_bad.json()["valid"] is False
     assert anchor_bad.json()["anchor_status"] == "mismatch"
 
-    tampered = client.post("/api/ledger/simulate-tamper", json={"block_index": 3})
+    tampered = client.post("/api/ledger/simulate-tamper", json={"block_index": 3}, headers=headers)
     assert tampered.status_code == 200
     body = tampered.json()
     assert body["valid"] is False
@@ -196,7 +203,7 @@ def test_sha256_ledger_tamper_and_reset() -> None:
     assert verified.status_code == 200
     assert verified.json()["valid"] is False
 
-    restored = client.post("/api/ledger/reset")
+    restored = client.post("/api/ledger/reset", headers=headers)
     assert restored.status_code == 200
     assert restored.json()["valid"] is True
     assert restored.json()["broken_block_indices"] == []

@@ -1,11 +1,13 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
-import { ArrowRight, ChevronDown, ChevronRight, SlidersHorizontal } from "lucide-react";
-import { fetchClaimDetail, prioritizeAudits } from "../api/client";
-import type { AuditPrioritizeResponse, ClaimDetail, Verdict } from "../types/tideproof";
+import { ArrowRight, ChevronDown, ChevronRight, ClipboardCheck, SlidersHorizontal } from "lucide-react";
+import { fetchClaimDetail, logFieldInspection, prioritizeAudits } from "../api/client";
+import type { AuditPrioritizeResponse, ClaimDetail, UserRole, Verdict } from "../types/tideproof";
 import { VerdictPill } from "../components/VerdictPill";
 
 interface AuditIntelligencePageProps {
   onOpenVerification: (claimId: string) => void;
+  userRole: UserRole;
+  onLedgerUpdated: () => void;
 }
 
 type QueueFilter = "ALL_PRIORITY" | "DISPUTED" | "NOT YET VERIFIABLE" | "CONTRADICTED";
@@ -17,7 +19,17 @@ const QUEUE_FILTERS: Array<{ value: QueueFilter; label: string }> = [
   { value: "CONTRADICTED", label: "Contradicted" },
 ];
 
-export function AuditIntelligencePage({ onOpenVerification }: AuditIntelligencePageProps) {
+export function AuditIntelligencePage({
+  onOpenVerification,
+  userRole,
+  onLedgerUpdated,
+}: AuditIntelligencePageProps) {
+  const isAuditor = userRole === "field_auditor";
+  const [inspectTargetId, setInspectTargetId] = useState<string | null>(null);
+  const [inspectSurvival, setInspectSurvival] = useState<number>(74);
+  const [inspectNotes, setInspectNotes] = useState<string>("");
+  const [inspectBusy, setInspectBusy] = useState<boolean>(false);
+  const [inspectToast, setInspectToast] = useState<{ message: string; hash: string } | null>(null);
   const [budgetCount, setBudgetCount] = useState<number>(6);
   const [debouncedBudget, setDebouncedBudget] = useState<number>(6);
   const [queueFilter, setQueueFilter] = useState<QueueFilter>("ALL_PRIORITY");
@@ -212,6 +224,91 @@ export function AuditIntelligencePage({ onOpenVerification }: AuditIntelligenceP
         </div>
       )}
 
+      {inspectToast && (
+        <div className="p-3.5 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-xs text-[#065F46] space-y-0.5">
+          <p className="font-semibold">{inspectToast.message}</p>
+          <p className="font-mono-code text-[11px] break-all">
+            SHA-256 Block Hash: {inspectToast.hash}
+          </p>
+        </div>
+      )}
+
+      {inspectTargetId && isAuditor && (
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!inspectNotes.trim()) return;
+            try {
+              setInspectBusy(true);
+              const res = await logFieldInspection(inspectTargetId, {
+                inspection_notes: inspectNotes.trim(),
+                observed_survival_pct: inspectSurvival,
+              });
+              setDetailCache((prev) => ({ ...prev, [inspectTargetId]: res.claim_detail }));
+              setInspectToast({
+                message: `Field inspection logged for ${inspectTargetId} on Block #${res.ledger_block.block_index}`,
+                hash: res.ledger_block.block_hash,
+              });
+              setInspectTargetId(null);
+              setInspectNotes("");
+              onLedgerUpdated();
+            } finally {
+              setInspectBusy(false);
+            }
+          }}
+          className="bg-white border border-[#0F766E] rounded-lg p-4 space-y-3"
+        >
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-[#0F172A]">
+              Log Field Inspection — <span className="font-mono-code text-[#0F766E]">{inspectTargetId}</span>
+            </h2>
+            <button
+              type="button"
+              onClick={() => setInspectTargetId(null)}
+              className="text-xs text-[#64748B] hover:text-[#0F172A] cursor-pointer"
+            >
+              Cancel
+            </button>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label className="block text-[11px] font-medium text-[#475569] mb-1">
+                Observed Survival (%)
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={100}
+                value={inspectSurvival}
+                onChange={(e) => setInspectSurvival(Number(e.target.value))}
+                className="w-full px-2.5 py-1.5 rounded border border-[#CBD5E1] text-xs tabular-nums"
+                required
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="block text-[11px] font-medium text-[#475569] mb-1">
+                Ground Inspection Notes
+              </label>
+              <input
+                type="text"
+                value={inspectNotes}
+                onChange={(e) => setInspectNotes(e.target.value)}
+                placeholder="e.g. Verified Rhizophora plots along west creek; boundary markers intact."
+                className="w-full px-2.5 py-1.5 rounded border border-[#CBD5E1] text-xs"
+                required
+              />
+            </div>
+          </div>
+          <button
+            type="submit"
+            disabled={inspectBusy}
+            className="px-3.5 py-1.5 rounded-md bg-[#0F766E] hover:bg-[#115E59] text-white text-xs font-medium cursor-pointer disabled:opacity-50"
+          >
+            {inspectBusy ? "Signing to Ledger..." : "Save Inspection & Sign SHA-256 Block"}
+          </button>
+        </form>
+      )}
+
       {/* Ranked Audit Queue Table */}
       <section className="bg-white border border-[#E2E8F0] rounded-lg overflow-hidden">
         <div className="overflow-x-auto">
@@ -303,17 +400,32 @@ export function AuditIntelligencePage({ onOpenVerification }: AuditIntelligenceP
                               )}
                             </div>
 
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onOpenVerification(item.claim_id);
-                              }}
-                              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[#0F766E] hover:bg-[#115E59] text-white text-xs font-medium transition-colors cursor-pointer shrink-0 self-start"
-                            >
-                              <span>Inspect in Claim Verification</span>
-                              <ArrowRight className="w-3.5 h-3.5" />
-                            </button>
+                            <div className="flex flex-wrap items-center gap-2 shrink-0 self-start">
+                              {isAuditor && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setInspectTargetId(item.claim_id);
+                                  }}
+                                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-[#0F766E] text-[#0F766E] hover:bg-[#F0FDFA] text-xs font-medium transition-colors cursor-pointer"
+                                >
+                                  <ClipboardCheck className="w-3.5 h-3.5" />
+                                  <span>Log Field Inspection</span>
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onOpenVerification(item.claim_id);
+                                }}
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[#0F766E] hover:bg-[#115E59] text-white text-xs font-medium transition-colors cursor-pointer"
+                              >
+                                <span>Inspect in Claim Verification</span>
+                                <ArrowRight className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
                           </div>
                         </td>
                       </tr>

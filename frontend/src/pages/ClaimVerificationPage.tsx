@@ -10,15 +10,33 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { AlertTriangle, CheckCircle2, FileDown, Info, Link2, RefreshCw, ShieldAlert } from "lucide-react";
-import { fetchClaimDetail, fetchClaims, fetchLedger } from "../api/client";
-import type { ClaimDetail, ClaimSummary } from "../types/tideproof";
+import {
+  AlertTriangle,
+  Camera,
+  CheckCircle2,
+  ClipboardCheck,
+  FileDown,
+  Info,
+  Link2,
+  RefreshCw,
+  ShieldAlert,
+} from "lucide-react";
+import {
+  fetchClaimDetail,
+  fetchClaims,
+  fetchLedger,
+  signoffReconciliation,
+  submitCommunityEvidence,
+} from "../api/client";
+import type { ClaimDetail, ClaimSummary, UserRole } from "../types/tideproof";
 import { VerdictPill } from "../components/VerdictPill";
 import { exportClaimDossierPdf } from "../utils/exportDossierPdf";
 
 interface ClaimVerificationPageProps {
   selectedClaimId: string;
   onSelectClaim: (claimId: string) => void;
+  userRole: UserRole;
+  onLedgerUpdated: () => void;
 }
 
 type IndexMode = "NDVI" | "MNDWI";
@@ -50,6 +68,8 @@ function nearestQuarterLabel(isoDate: string | undefined, availableDates: string
 export function ClaimVerificationPage({
   selectedClaimId,
   onSelectClaim,
+  userRole,
+  onLedgerUpdated,
 }: ClaimVerificationPageProps) {
   const [claimsList, setClaimsList] = useState<ClaimSummary[]>([]);
   const [detail, setDetail] = useState<ClaimDetail | null>(null);
@@ -58,6 +78,17 @@ export function ClaimVerificationPage({
   const [error, setError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState<number>(0);
   const [exportingPdf, setExportingPdf] = useState<boolean>(false);
+
+  // Role-based interactive form state
+  const [showEvidenceForm, setShowEvidenceForm] = useState<boolean>(false);
+  const [photoCount, setPhotoCount] = useState<number>(8);
+  const [saplingInput, setSaplingInput] = useState<string>("");
+  const [survivalNotes, setSurvivalNotes] = useState<string>("");
+  const [submittingAction, setSubmittingAction] = useState<boolean>(false);
+  const [actionToast, setActionToast] = useState<{ message: string; hash: string } | null>(null);
+
+  const canSubmitEvidence = userRole === "community_lead" || userRole === "field_auditor";
+  const isAuditor = userRole === "field_auditor";
 
   const detailCacheRef = useRef<Record<string, ClaimDetail>>({});
   const chartSectionRef = useRef<HTMLElement | null>(null);
@@ -549,10 +580,22 @@ export function ClaimVerificationPage({
 
           {/* Community Checklist for NOT YET VERIFIABLE claims */}
           {detail.verdict === "NOT YET VERIFIABLE" && (
-            <section className="bg-[#FFFBEB] border border-[#FDE68A] rounded-lg p-5 space-y-2.5">
-              <h3 className="text-sm font-semibold text-[#92400E]">
-                What Would Make This Verifiable? ({detail.community_name ?? detail.proponent})
-              </h3>
+            <section className="bg-[#FFFBEB] border border-[#FDE68A] rounded-lg p-5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold text-[#92400E]">
+                  What Would Make This Verifiable? ({detail.community_name ?? detail.proponent})
+                </h3>
+                {canSubmitEvidence && (
+                  <button
+                    type="button"
+                    onClick={() => setShowEvidenceForm((v) => !v)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#0F766E] hover:bg-[#115E59] text-white text-xs font-medium cursor-pointer"
+                  >
+                    <Camera className="w-3.5 h-3.5" />
+                    <span>Submit Village Evidence</span>
+                  </button>
+                )}
+              </div>
               <ul className="space-y-1.5 text-xs text-[#92400E] list-disc pl-4 leading-relaxed">
                 {suff.temporal_coverage < 0.6 && (
                   <li>
@@ -579,6 +622,135 @@ export function ClaimVerificationPage({
                   </li>
                 )}
               </ul>
+            </section>
+          )}
+
+          {/* Village Evidence Submission Panel (Community Lead / Field Auditor) */}
+          {(canSubmitEvidence || (detail.workflow_state?.community_photo_count ?? 0) > 0) && (
+            <section className="bg-white border border-[#E2E8F0] rounded-lg p-5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-semibold text-[#0F172A]">
+                    Village Field Evidence Log
+                  </h3>
+                  <p className="text-xs text-[#64748B] mt-0.5">
+                    Geotagged community photos &amp; notebook survival updates signed to SHA-256 ledger.
+                  </p>
+                </div>
+                {canSubmitEvidence && (
+                  <button
+                    type="button"
+                    onClick={() => setShowEvidenceForm((v) => !v)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#0F766E] text-[#0F766E] hover:bg-[#F0FDFA] text-xs font-medium cursor-pointer"
+                  >
+                    <Camera className="w-3.5 h-3.5" />
+                    <span>{showEvidenceForm ? "Close Form" : "Submit Village Evidence"}</span>
+                  </button>
+                )}
+              </div>
+
+              {actionToast && (
+                <div className="p-3 rounded-md bg-[#ECFDF5] border border-[#A7F3D0] text-xs text-[#065F46] space-y-0.5">
+                  <p className="font-semibold">{actionToast.message}</p>
+                  <p className="font-mono-code text-[11px] break-all">
+                    SHA-256 Block Hash: {actionToast.hash}
+                  </p>
+                </div>
+              )}
+
+              {(detail.workflow_state?.community_photo_count ?? 0) > 0 && (
+                <div className="p-3 rounded-md bg-[#F8FAFC] border border-[#E2E8F0] text-xs space-y-1">
+                  <p className="font-medium text-[#0F172A]">
+                    Latest Submission: {detail.workflow_state?.community_photo_count} geotagged photos
+                    {detail.workflow_state?.community_submitted_by
+                      ? ` by ${detail.workflow_state.community_submitted_by}`
+                      : ""}
+                  </p>
+                  {detail.workflow_state?.community_survival_notes && (
+                    <p className="text-[#475569]">{detail.workflow_state.community_survival_notes}</p>
+                  )}
+                </div>
+              )}
+
+              {showEvidenceForm && canSubmitEvidence && (
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    if (!survivalNotes.trim()) return;
+                    try {
+                      setSubmittingAction(true);
+                      const res = await submitCommunityEvidence(detail.claim_id, {
+                        photo_count: photoCount,
+                        sapling_count: saplingInput ? Number(saplingInput) : undefined,
+                        survival_notes: survivalNotes.trim(),
+                      });
+                      detailCacheRef.current[detail.claim_id] = res.claim_detail;
+                      setDetail(res.claim_detail);
+                      setShowEvidenceForm(false);
+                      setSurvivalNotes("");
+                      setSaplingInput("");
+                      setActionToast({
+                        message: `Village evidence recorded on Block #${res.ledger_block.block_index}`,
+                        hash: res.ledger_block.block_hash,
+                      });
+                      onLedgerUpdated();
+                    } finally {
+                      setSubmittingAction(false);
+                    }
+                  }}
+                  className="p-3.5 rounded-md bg-[#F8FAFC] border border-[#E2E8F0] space-y-3"
+                >
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[11px] font-medium text-[#475569] mb-1">
+                        Geotagged Photo Count
+                      </label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={500}
+                        value={photoCount}
+                        onChange={(e) => setPhotoCount(Number(e.target.value))}
+                        className="w-full px-2.5 py-1.5 rounded border border-[#CBD5E1] bg-white text-xs tabular-nums"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-medium text-[#475569] mb-1">
+                        Updated Notebook Sapling Count (optional)
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        value={saplingInput}
+                        onChange={(e) => setSaplingInput(e.target.value)}
+                        placeholder="e.g. 14500"
+                        className="w-full px-2.5 py-1.5 rounded border border-[#CBD5E1] bg-white text-xs tabular-nums"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-medium text-[#475569] mb-1">
+                      Survival &amp; Field Notes
+                    </label>
+                    <input
+                      type="text"
+                      value={survivalNotes}
+                      onChange={(e) => setSurvivalNotes(e.target.value)}
+                      placeholder="e.g. 8 geotagged canal-bank photos; ~78% sapling survival observed."
+                      className="w-full px-2.5 py-1.5 rounded border border-[#CBD5E1] bg-white text-xs"
+                      required
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={submittingAction}
+                    className="px-3.5 py-1.5 rounded-md bg-[#0F766E] hover:bg-[#115E59] text-white text-xs font-medium cursor-pointer disabled:opacity-50"
+                  >
+                    {submittingAction ? "Signing to Ledger..." : "Record & Sign SHA-256 Block"}
+                  </button>
+                </form>
+              )}
             </section>
           )}
 
@@ -672,6 +844,61 @@ export function ClaimVerificationPage({
                     <li key={i}>{r}</li>
                   ))}
                 </ul>
+              </div>
+
+              {/* Auditor Sign-Off Status & Action */}
+              <div className="pt-2 border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-3">
+                {detail.workflow_state?.reconciliation_signed_off ? (
+                  <div className="inline-flex items-center gap-2 text-xs text-[#065F46] bg-[#ECFDF5] border border-[#A7F3D0] px-3 py-1.5 rounded-md">
+                    <ClipboardCheck className="w-3.5 h-3.5" />
+                    <span>
+                      Signed Off by {detail.workflow_state.reconciliation_signed_off_by}
+                    </span>
+                  </div>
+                ) : (
+                  <span className="text-xs text-[#64748B]">
+                    Pending Field Auditor reconciliation sign-off
+                  </span>
+                )}
+
+                {isAuditor ? (
+                  <button
+                    type="button"
+                    disabled={submittingAction}
+                    onClick={async () => {
+                      try {
+                        setSubmittingAction(true);
+                        const res = await signoffReconciliation(
+                          detail.claim_id,
+                          "Reconciled area, sapling count, and planting date verified against Forest Dept registry."
+                        );
+                        detailCacheRef.current[detail.claim_id] = res.claim_detail;
+                        setDetail(res.claim_detail);
+                        setActionToast({
+                          message: `Reconciliation signed off on Block #${res.ledger_block.block_index}`,
+                          hash: res.ledger_block.block_hash,
+                        });
+                        onLedgerUpdated();
+                      } finally {
+                        setSubmittingAction(false);
+                      }
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#0F766E] hover:bg-[#115E59] text-white text-xs font-medium cursor-pointer disabled:opacity-50"
+                  >
+                    <ClipboardCheck className="w-3.5 h-3.5" />
+                    <span>Sign Off Reconciled Values</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled
+                    title="Restricted to Field Auditor role"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#F1F5F9] border border-[#E2E8F0] text-[#94A3B8] text-xs font-medium cursor-not-allowed"
+                  >
+                    <ClipboardCheck className="w-3.5 h-3.5" />
+                    <span>Sign Off Reconciled Values</span>
+                  </button>
+                )}
               </div>
             </section>
           )}

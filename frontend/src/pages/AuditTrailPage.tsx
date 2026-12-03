@@ -17,14 +17,20 @@ import {
   simulateLedgerTamper,
   verifyLedger,
 } from "../api/client";
-import type { LedgerResponse } from "../types/tideproof";
+import type { LedgerResponse, UserRole } from "../types/tideproof";
+
+interface AuditTrailPageProps {
+  userRole: UserRole;
+  ledgerVersion: number;
+}
 
 function truncateHash(h: string): string {
   if (h.length <= 18) return h;
   return `${h.slice(0, 10)}...${h.slice(-8)}`;
 }
 
-export function AuditTrailPage() {
+export function AuditTrailPage({ userRole, ledgerVersion }: AuditTrailPageProps) {
+  const isAuditor = userRole === "field_auditor";
   const [ledger, setLedger] = useState<LedgerResponse | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [busyAction, setBusyAction] = useState<string | null>(null);
@@ -48,7 +54,7 @@ export function AuditTrailPage() {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, []);
+  }, [ledgerVersion]);
 
   const handleAction = async (
     label: string,
@@ -138,18 +144,20 @@ export function AuditTrailPage() {
           </button>
           <button
             type="button"
-            disabled={busyAction !== null}
+            disabled={busyAction !== null || !isAuditor}
+            title={isAuditor ? "Simulate unauthorized edit" : "Restricted to Field Auditor role"}
             onClick={() => handleAction("tamper", () => simulateLedgerTamper(3))}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[#FFF1F2] hover:bg-[#FFE4E6] border border-[#FECDD3] text-[#9F1239] text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[#FFF1F2] hover:bg-[#FFE4E6] border border-[#FECDD3] text-[#9F1239] text-xs font-medium transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
           >
             <AlertOctagon className="w-3.5 h-3.5" />
             <span>Simulate Tampering</span>
           </button>
           <button
             type="button"
-            disabled={busyAction !== null}
+            disabled={busyAction !== null || !isAuditor}
+            title={isAuditor ? "Restore valid hash chain" : "Restricted to Field Auditor role"}
             onClick={() => handleAction("reset", resetLedger)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-white hover:bg-[#F1F5F9] border border-[#CBD5E1] text-[#0F172A] text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-white hover:bg-[#F1F5F9] border border-[#CBD5E1] text-[#0F172A] text-xs font-medium transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>Reset Demo Chain</span>
@@ -223,7 +231,7 @@ export function AuditTrailPage() {
         </div>
       ) : (
         <div className="space-y-3">
-          {(ledger?.blocks ?? []).map((blk) => {
+          {[...(ledger?.blocks ?? [])].reverse().map((blk) => {
             const isExpanded = expandedBlock === blk.block_index;
             const broken = !blk.is_valid;
 

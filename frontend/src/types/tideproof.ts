@@ -137,6 +137,53 @@ export interface SourceReconciliation {
   rationale: string[];
 }
 
+export interface ClaimWorkflowState {
+  claim_code: string;
+  community_photo_count: number;
+  community_survival_notes: string | null;
+  community_submitted_by: string | null;
+  community_submitted_at: string | null;
+  reconciliation_signed_off: number;
+  reconciliation_signed_off_by: string | null;
+  reconciliation_signed_off_at: string | null;
+  reconciliation_signoff_note: string | null;
+  last_inspection_by: string | null;
+  last_inspection_at: string | null;
+  last_inspection_notes: string | null;
+  last_inspection_survival_pct: number | null;
+}
+
+export type UserRole = "community_lead" | "field_auditor" | "carbon_buyer";
+
+export interface AuthUser {
+  id: number;
+  username: string;
+  display_name: string;
+  organization: string;
+  role: UserRole;
+}
+
+export interface LoginResponse {
+  access_token: string;
+  token_type: string;
+  user: AuthUser;
+}
+
+export interface WriteActionResponse {
+  status: string;
+  claim_id: string;
+  ledger_block: {
+    block_index: number;
+    claim_id: string;
+    timestamp: string;
+    editor_role: string;
+    action: string;
+    block_hash: string;
+    previous_hash: string;
+  };
+  claim_detail: ClaimDetail;
+}
+
 export interface ClaimDetail extends ClaimSummary {
   community_name?: string;
   claimed_planting_date?: string;
@@ -151,6 +198,7 @@ export interface ClaimDetail extends ClaimSummary {
   disturbance_recovery?: DisturbanceRecovery;
   data_origin?: string;
   stac_metadata?: StacMetadata | null;
+  workflow_state?: ClaimWorkflowState;
 }
 
 export interface LedgerBlock {

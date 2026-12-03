@@ -68,11 +68,38 @@ CREATE TABLE IF NOT EXISTS audit_ledger (
     block_hash TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    username TEXT UNIQUE NOT NULL,
+    display_name TEXT NOT NULL,
+    organization TEXT NOT NULL,
+    role TEXT NOT NULL CHECK (role IN ('community_lead', 'field_auditor', 'carbon_buyer')),
+    password_hash TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS claim_workflow_state (
+    claim_code TEXT PRIMARY KEY,
+    community_photo_count INTEGER NOT NULL DEFAULT 0,
+    community_survival_notes TEXT,
+    community_submitted_by TEXT,
+    community_submitted_at TEXT,
+    reconciliation_signed_off INTEGER NOT NULL DEFAULT 0,
+    reconciliation_signed_off_by TEXT,
+    reconciliation_signed_off_at TEXT,
+    reconciliation_signoff_note TEXT,
+    last_inspection_by TEXT,
+    last_inspection_at TEXT,
+    last_inspection_notes TEXT,
+    last_inspection_survival_pct REAL
+);
+
 CREATE INDEX IF NOT EXISTS idx_claims_code ON claims(claim_code);
 CREATE INDEX IF NOT EXISTS idx_ts_claim_plot_date ON time_series(claim_id, plot_type, date);
 CREATE INDEX IF NOT EXISTS idx_ts_control_id ON time_series(control_id);
 CREATE INDEX IF NOT EXISTS idx_sources_claim ON source_records(claim_id);
 CREATE INDEX IF NOT EXISTS idx_ledger_block ON audit_ledger(block_index);
+CREATE INDEX IF NOT EXISTS idx_users_username ON users(username);
 """
 
 
@@ -94,6 +121,8 @@ def init_db(db_path: Path | None = None, reset: bool = False) -> Path:
         if reset:
             conn.executescript(
                 """
+                DROP TABLE IF EXISTS claim_workflow_state;
+                DROP TABLE IF EXISTS users;
                 DROP TABLE IF EXISTS audit_ledger;
                 DROP TABLE IF EXISTS source_records;
                 DROP TABLE IF EXISTS time_series;

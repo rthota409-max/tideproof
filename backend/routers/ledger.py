@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
+from backend.services.auth import require_roles
 from backend.services.ledger import reset_ledger, simulate_tamper, verify_ledger
 
 router = APIRouter(prefix="/api/ledger", tags=["ledger"])
@@ -34,8 +35,11 @@ def post_verify_ledger(payload: VerifyLedgerRequest | None = None) -> dict[str, 
 
 
 @router.post("/simulate-tamper")
-def post_simulate_tamper(payload: TamperRequest | None = None) -> dict[str, Any]:
-    """Modify one historical payload directly in SQLite without re-signing."""
+def post_simulate_tamper(
+    payload: TamperRequest | None = None,
+    _user: dict[str, Any] = Depends(require_roles(["field_auditor"])),
+) -> dict[str, Any]:
+    """Modify one historical payload directly in SQLite without re-signing (Field Auditor only)."""
     try:
         idx = payload.block_index if payload else None
         return simulate_tamper(block_index=idx)
@@ -44,6 +48,8 @@ def post_simulate_tamper(payload: TamperRequest | None = None) -> dict[str, Any]
 
 
 @router.post("/reset")
-def post_reset_ledger() -> dict[str, Any]:
-    """Restore the clean, valid SHA-256 hash chain."""
+def post_reset_ledger(
+    _user: dict[str, Any] = Depends(require_roles(["field_auditor"])),
+) -> dict[str, Any]:
+    """Restore the clean, valid SHA-256 hash chain (Field Auditor only)."""
     return reset_ledger()

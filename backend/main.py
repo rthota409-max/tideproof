@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from backend.routers.audit import router as audit_router
+from backend.routers.auth import router as auth_router
 from backend.routers.claims import router as claims_router
 from backend.routers.layers import router as layers_router
 from backend.routers.ledger import router as ledger_router
@@ -38,6 +39,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(auth_router)
 app.include_router(claims_router)
 app.include_router(layers_router)
 app.include_router(audit_router)

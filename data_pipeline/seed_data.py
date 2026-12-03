@@ -23,6 +23,7 @@ if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
 from backend.database import DB_PATH, get_connection, init_db  # noqa: E402
+from backend.services.auth import hash_password  # noqa: E402
 from backend.services.ledger import build_clean_ledger_rows  # noqa: E402
 
 REGION_NAME = "Pichavaram Estuary"
@@ -633,6 +634,20 @@ def seed_database(db_path: Path = DB_PATH) -> dict[str, Any]:
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """,
             ledger_rows,
+        )
+
+        # Seed 3 synthetic demo RBAC accounts
+        demo_users = [
+            ("shg_lead", "Meera K.", "Pichavaram Women's SHG", "community_lead", hash_password("tideproof123"), "2025-01-01T08:00:00Z"),
+            ("auditor", "R. Nair", "Independent Mangrove Auditor", "field_auditor", hash_password("tideproof123"), "2025-01-01T08:00:00Z"),
+            ("buyer", "A. Sharma", "BlueCarbon Due-Diligence", "carbon_buyer", hash_password("tideproof123"), "2025-01-01T08:00:00Z"),
+        ]
+        conn.executemany(
+            """
+            INSERT INTO users (username, display_name, organization, role, password_hash, created_at)
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            demo_users,
         )
         conn.commit()
 

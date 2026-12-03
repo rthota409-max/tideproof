@@ -96,6 +96,7 @@ def evaluate_all_claims(db_path: Path | None = None) -> list[dict[str, Any]]:
         ts_all = [dict(r) for r in conn.execute("SELECT * FROM time_series ORDER BY claim_id, date").fetchall()]
         gmw_rows = [dict(r) for r in conn.execute("SELECT * FROM gmw_baseline ORDER BY id").fetchall()]
         src_all = [dict(r) for r in conn.execute("SELECT * FROM source_records ORDER BY claim_id, id").fetchall()]
+        wf_all = [dict(r) for r in conn.execute("SELECT * FROM claim_workflow_state").fetchall()]
 
     ts_by_claim: dict[int, list[dict[str, Any]]] = defaultdict(list)
     for row in ts_all:
@@ -104,6 +105,10 @@ def evaluate_all_claims(db_path: Path | None = None) -> list[dict[str, Any]]:
     sources_by_claim: dict[int, list[dict[str, Any]]] = defaultdict(list)
     for row in src_all:
         sources_by_claim[int(row["claim_id"])].append(row)
+
+    wf_by_code: dict[str, dict[str, Any]] = {
+        str(row["claim_code"]): row for row in wf_all
+    }
 
     overlap_map = detect_overlaps(claim_rows)
     evaluated: list[dict[str, Any]] = []
@@ -176,6 +181,24 @@ def evaluate_all_claims(db_path: Path | None = None) -> list[dict[str, Any]]:
                 "disturbance_recovery": disturbance,
                 "data_origin": stac_sample["data_origin"] if stac_sample else "synthetic_demo",
                 "stac_metadata": stac_sample,
+                "workflow_state": wf_by_code.get(
+                    code,
+                    {
+                        "claim_code": code,
+                        "community_photo_count": 0,
+                        "community_survival_notes": None,
+                        "community_submitted_by": None,
+                        "community_submitted_at": None,
+                        "reconciliation_signed_off": 0,
+                        "reconciliation_signed_off_by": None,
+                        "reconciliation_signed_off_at": None,
+                        "reconciliation_signoff_note": None,
+                        "last_inspection_by": None,
+                        "last_inspection_at": None,
+                        "last_inspection_notes": None,
+                        "last_inspection_survival_pct": None,
+                    },
+                ),
             }
         )
 

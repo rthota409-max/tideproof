@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -207,3 +208,50 @@ def reset_ledger(db_path: Path | None = None) -> dict[str, Any]:
         )
         conn.commit()
     return verify_ledger(db_path=db_path)
+
+
+def append_ledger_block(
+    claim_id: str,
+    editor_role: str,
+    action: str,
+    payload: dict[str, Any],
+    db_path: Path | None = None,
+) -> dict[str, Any]:
+    """Append a new cryptographically chained SHA-256 block to audit_ledger."""
+    ts = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    payload_str = canonicalize_payload(payload)
+
+    with get_connection(db_path) as conn:
+        tail = conn.execute(
+            "SELECT block_index, block_hash FROM audit_ledger ORDER BY block_index DESC LIMIT 1"
+        ).fetchone()
+        if tail is None:
+            next_idx = 0
+            prev_hash = "0" * 64
+        else:
+            next_idx = int(tail["block_index"]) + 1
+            prev_hash = str(tail["block_hash"])
+
+        b_hash = compute_block_hash(prev_hash, payload_str, ts, editor_role)
+        conn.execute(
+            """
+            INSERT INTO audit_ledger (
+                block_index, claim_id, timestamp, editor_role, action,
+                payload_json, previous_hash, block_hash
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (next_idx, claim_id, ts, editor_role, action, payload_str, prev_hash, b_hash),
+        )
+        conn.commit()
+
+    return {
+        "block_index": next_idx,
+        "claim_id": claim_id,
+        "timestamp": ts,
+        "editor_role": editor_role,
+        "action": action,
+        "previous_hash": prev_hash,
+        "block_hash": b_hash,
+        "payload": json.loads(payload_str),
+    }
