@@ -1,0 +1,53 @@
+import type {
+  AuditPrioritizeRequest,
+  AuditPrioritizeResponse,
+  ClaimDetail,
+  ClaimsListResponse,
+  GmwFeatureCollection,
+  Verdict,
+} from "../types/tideproof";
+
+const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000";
+
+async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${API_BASE}${path}`, {
+    headers: { "Content-Type": "application/json", ...init?.headers },
+    ...init,
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`API ${res.status}: ${text || res.statusText}`);
+  }
+  return (await res.json()) as T;
+}
+
+export function fetchClaims(params?: {
+  verdict?: Verdict;
+  min_priority?: number;
+  has_overlap?: boolean;
+}): Promise<ClaimsListResponse> {
+  const query = new URLSearchParams();
+  if (params?.verdict) query.set("verdict", params.verdict);
+  if (params?.min_priority !== undefined) query.set("min_priority", String(params.min_priority));
+  if (params?.has_overlap !== undefined) query.set("has_overlap", String(params.has_overlap));
+  const qs = query.toString();
+  return requestJson<ClaimsListResponse>(`/api/claims${qs ? `?${qs}` : ""}`);
+}
+
+export function fetchClaimDetail(claimId: string): Promise<ClaimDetail> {
+  return requestJson<ClaimDetail>(`/api/claims/${encodeURIComponent(claimId)}`);
+}
+
+export function fetchGmwLayer(bbox?: string): Promise<GmwFeatureCollection> {
+  const qs = bbox ? `?bbox=${encodeURIComponent(bbox)}` : "";
+  return requestJson<GmwFeatureCollection>(`/api/layers/gmw${qs}`);
+}
+
+export function prioritizeAudits(
+  payload: AuditPrioritizeRequest
+): Promise<AuditPrioritizeResponse> {
+  return requestJson<AuditPrioritizeResponse>("/api/audit/prioritize", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}

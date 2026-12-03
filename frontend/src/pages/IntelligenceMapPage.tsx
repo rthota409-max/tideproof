@@ -1,0 +1,386 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import maplibregl from "maplibre-gl";
+import { Layers, AlertCircle } from "lucide-react";
+import { fetchClaims, fetchGmwLayer } from "../api/client";
+import type { ClaimSummary, GmwFeatureCollection, Verdict } from "../types/tideproof";
+import { VERDICT_STYLES } from "../components/VerdictPill";
+import { ClaimInspectorDrawer } from "../components/ClaimInspectorDrawer";
+
+interface IntelligenceMapPageProps {
+  onOpenVerification: (claimId: string) => void;
+}
+
+const VERDICT_FILTERS: Array<{ value: "ALL" | Verdict; label: string }> = [
+  { value: "ALL", label: "All" },
+  { value: "CONSISTENT", label: "Consistent" },
+  { value: "CONTRADICTED", label: "Contradicted" },
+  { value: "NOT YET VERIFIABLE", label: "Not Yet Verifiable" },
+  { value: "DISPUTED", label: "Disputed" },
+];
+
+const LIGHT_BASEMAP_STYLE: maplibregl.StyleSpecification = {
+  version: 8,
+  sources: {
+    "carto-positron": {
+      type: "raster",
+      tiles: [
+        "https://a.basemaps.cartocdn.com/light_all/{z}/{x}/{y}@2x.png",
+        "https://b.basemaps.cartocdn.com/light_all/{z}/{x}/{y}@2x.png",
+        "https://c.basemaps.cartocdn.com/light_all/{z}/{x}/{y}@2x.png",
+      ],
+      tileSize: 256,
+      attribution: "&copy; OpenStreetMap contributors &copy; CARTO",
+    },
+  },
+  layers: [
+    {
+      id: "carto-positron-layer",
+      type: "raster",
+      source: "carto-positron",
+      minzoom: 0,
+      maxzoom: 19,
+    },
+  ],
+};
+
+export function IntelligenceMapPage({ onOpenVerification }: IntelligenceMapPageProps) {
+  const mapContainerRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<maplibregl.Map | null>(null);
+
+  const [claims, setClaims] = useState<ClaimSummary[]>([]);
+  const [gmwData, setGmwData] = useState<GmwFeatureCollection | null>(null);
+  const [selectedClaim, setSelectedClaim] = useState<ClaimSummary | null>(null);
+  const [activeFilter, setActiveFilter] = useState<"ALL" | Verdict>("ALL");
+  const [showGmw, setShowGmw] = useState<boolean>(true);
+  const [highlightOverlaps, setHighlightOverlaps] = useState<boolean>(true);
+  const [mapReady, setMapReady] = useState<boolean>(false);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // Load claims and GMW layer from FastAPI backend
+  useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      try {
+        setLoading(true);
+        const [claimsRes, gmwRes] = await Promise.all([fetchClaims(), fetchGmwLayer()]);
+        if (!cancelled) {
+          setClaims(claimsRes.claims);
+          setGmwData(gmwRes);
+          setError(null);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : "Failed to load spatial data");
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const filteredClaims = useMemo(() => {
+    if (activeFilter === "ALL") return claims;
+    return claims.filter((c) => c.verdict === activeFilter);
+  }, [claims, activeFilter]);
+
+  const countsByVerdict = useMemo(() => {
+    const counts: Record<string, number> = {
+      ALL: claims.length,
+      CONSISTENT: 0,
+      CONTRADICTED: 0,
+      "NOT YET VERIFIABLE": 0,
+      DISPUTED: 0,
+    };
+    for (const c of claims) {
+      counts[c.verdict] = (counts[c.verdict] ?? 0) + 1;
+    }
+    return counts;
+  }, [claims]);
+
+  const totalAreaHa = useMemo(
+    () => filteredClaims.reduce((acc, c) => acc + c.claimed_area_ha, 0),
+    [filteredClaims]
+  );
+
+  const claimsGeoJson = useMemo(
+    () => ({
+      type: "FeatureCollection" as const,
+      features: filteredClaims.map((c) => ({
+        type: "Feature" as const,
+        properties: {
+          claim_id: c.claim_id,
+          verdict: c.verdict,
+          has_overlap: c.overlap_ids.length > 0,
+          is_selected: selectedClaim?.claim_id === c.claim_id,
+          fill_color: VERDICT_STYLES[c.verdict].mapFill,
+          stroke_color: VERDICT_STYLES[c.verdict].mapStroke,
+        },
+        geometry: c.geometry,
+      })),
+    }),
+    [filteredClaims, selectedClaim]
+  );
+
+  // Initialize MapLibre GL JS
+  useEffect(() => {
+    if (!mapContainerRef.current || mapRef.current) return;
+
+    const map = new maplibregl.Map({
+      container: mapContainerRef.current,
+      style: LIGHT_BASEMAP_STYLE,
+      center: [79.788, 11.426],
+      zoom: 12.6,
+      attributionControl: false,
+    });
+
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
+    map.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-right");
+
+    map.on("load", () => {
+      // GMW baseline source & layers
+      map.addSource("gmw-baseline", {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: [] },
+      });
+      map.addLayer({
+        id: "gmw-fill",
+        type: "fill",
+        source: "gmw-baseline",
+        paint: {
+          "fill-color": "#0F766E",
+          "fill-opacity": 0.12,
+        },
+      });
+      map.addLayer({
+        id: "gmw-outline",
+        type: "line",
+        source: "gmw-baseline",
+        paint: {
+          "line-color": "#0F766E",
+          "line-width": 1,
+          "line-dasharray": [3, 2],
+        },
+      });
+
+      // Claims source & layers
+      map.addSource("claims", {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: [] },
+      });
+      map.addLayer({
+        id: "claims-fill",
+        type: "fill",
+        source: "claims",
+        paint: {
+          "fill-color": ["get", "fill_color"],
+          "fill-opacity": 0.28,
+        },
+      });
+      map.addLayer({
+        id: "claims-outline",
+        type: "line",
+        source: "claims",
+        paint: {
+          "line-color": ["get", "stroke_color"],
+          "line-width": 1.5,
+        },
+      });
+      map.addLayer({
+        id: "claims-overlap-highlight",
+        type: "line",
+        source: "claims",
+        filter: ["==", ["get", "has_overlap"], true],
+        paint: {
+          "line-color": "#5B21B6",
+          "line-width": 2.5,
+          "line-dasharray": [4, 2],
+        },
+      });
+      map.addLayer({
+        id: "claims-selected-outline",
+        type: "line",
+        source: "claims",
+        filter: ["==", ["get", "is_selected"], true],
+        paint: {
+          "line-color": "#0F172A",
+          "line-width": 2.75,
+        },
+      });
+
+      map.on("mouseenter", "claims-fill", () => {
+        map.getCanvas().style.cursor = "pointer";
+      });
+      map.on("mouseleave", "claims-fill", () => {
+        map.getCanvas().style.cursor = "";
+      });
+
+      setMapReady(true);
+    });
+
+    mapRef.current = map;
+
+    return () => {
+      map.remove();
+      mapRef.current = null;
+      setMapReady(false);
+    };
+  }, []);
+
+  // Wire polygon click handler with latest claims list
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+
+    const handleClick = (e: maplibregl.MapLayerMouseEvent) => {
+      const feature = e.features?.[0];
+      const claimId = feature?.properties?.claim_id as string | undefined;
+      if (!claimId) return;
+      const found = claims.find((c) => c.claim_id === claimId) ?? null;
+      setSelectedClaim(found);
+    };
+
+    map.on("click", "claims-fill", handleClick);
+    return () => {
+      map.off("click", "claims-fill", handleClick);
+    };
+  }, [claims, mapReady]);
+
+  // Sync GeoJSON data & layer visibility
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+
+    const claimsSrc = map.getSource("claims") as maplibregl.GeoJSONSource | undefined;
+    if (claimsSrc) {
+      claimsSrc.setData(claimsGeoJson as unknown as GeoJSON.FeatureCollection);
+    }
+
+    const gmwSrc = map.getSource("gmw-baseline") as maplibregl.GeoJSONSource | undefined;
+    if (gmwSrc && gmwData) {
+      gmwSrc.setData(gmwData as unknown as GeoJSON.FeatureCollection);
+    }
+
+    map.setLayoutProperty("gmw-fill", "visibility", showGmw ? "visible" : "none");
+    map.setLayoutProperty("gmw-outline", "visibility", showGmw ? "visible" : "none");
+    map.setLayoutProperty(
+      "claims-overlap-highlight",
+      "visibility",
+      highlightOverlaps ? "visible" : "none"
+    );
+  }, [claimsGeoJson, gmwData, showGmw, highlightOverlaps, mapReady]);
+
+  return (
+    <div className="relative w-full h-[calc(100vh-56px)] bg-[#F8FAFC] overflow-hidden">
+      {/* Map Canvas */}
+      <div ref={mapContainerRef} className="w-full h-full" />
+
+      {/* Top-Left Floating Layer & Filter Panel */}
+      <section
+        aria-label="Layers and Filters"
+        className="absolute top-4 left-4 w-80 max-w-[calc(100vw-2rem)] bg-white border border-[#E2E8F0] rounded-lg p-4 z-10 space-y-4"
+      >
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Layers className="w-4 h-4 text-[#0F766E]" />
+            <h1 className="text-sm font-semibold text-[#0F172A]">
+              Pichavaram Corridor
+            </h1>
+          </div>
+          <span className="text-[11px] font-medium text-[#64748B] tabular-nums">
+            {loading ? "Loading..." : `${filteredClaims.length} plots`}
+          </span>
+        </div>
+
+        {/* Layer Toggles */}
+        <div className="space-y-2 pt-1 border-t border-[#E2E8F0]">
+          <label className="flex items-center justify-between text-xs text-[#475569] cursor-pointer select-none py-1">
+            <span>Historical GMW Baseline (2020)</span>
+            <input
+              type="checkbox"
+              checked={showGmw}
+              onChange={(e) => setShowGmw(e.target.checked)}
+              className="accent-[#0F766E] w-3.5 h-3.5 cursor-pointer"
+            />
+          </label>
+          <label className="flex items-center justify-between text-xs text-[#475569] cursor-pointer select-none py-1">
+            <span>Highlight Overlapping Claims</span>
+            <input
+              type="checkbox"
+              checked={highlightOverlaps}
+              onChange={(e) => setHighlightOverlaps(e.target.checked)}
+              className="accent-[#0F766E] w-3.5 h-3.5 cursor-pointer"
+            />
+          </label>
+        </div>
+
+        {/* Verdict Filter Pills */}
+        <div className="pt-2 border-t border-[#E2E8F0]">
+          <p className="text-[11px] font-medium text-[#64748B] uppercase tracking-wider mb-2">
+            Filter by Verdict
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {VERDICT_FILTERS.map((f) => {
+              const isActive = activeFilter === f.value;
+              return (
+                <button
+                  key={f.value}
+                  type="button"
+                  onClick={() => setActiveFilter(f.value)}
+                  className={`px-2.5 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer tabular-nums ${
+                    isActive
+                      ? "bg-[#F0FDFA] border-[#0F766E] text-[#0F766E]"
+                      : "bg-white border-[#E2E8F0] text-[#475569] hover:bg-[#F1F5F9]"
+                  }`}
+                >
+                  {f.label} ({countsByVerdict[f.value] ?? 0})
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {error && (
+          <div className="p-2.5 rounded-md bg-[#FFF1F2] border border-[#FECDD3] text-xs text-[#9F1239] flex items-start gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            <span>{error}</span>
+          </div>
+        )}
+      </section>
+
+      {/* Bottom-Left Compact Legend & Summary */}
+      <div className="absolute bottom-4 left-4 bg-white border border-[#E2E8F0] rounded-lg px-3.5 py-2.5 z-10 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#475569]">
+        {(["CONSISTENT", "CONTRADICTED", "NOT YET VERIFIABLE", "DISPUTED"] as Verdict[]).map(
+          (v) => (
+            <span key={v} className="inline-flex items-center gap-1.5">
+              <span
+                className="w-2.5 h-2.5 rounded-xs border"
+                style={{
+                  backgroundColor: VERDICT_STYLES[v].mapFill,
+                  borderColor: VERDICT_STYLES[v].mapStroke,
+                  opacity: 0.75,
+                }}
+              />
+              <span>{VERDICT_STYLES[v].label}</span>
+            </span>
+          )
+        )}
+        <span className="text-[#CBD5E1]">|</span>
+        <span className="tabular-nums font-medium text-[#0F172A]">
+          {totalAreaHa.toFixed(1)} ha visible
+        </span>
+      </div>
+
+      {/* Right-Side Inspector Drawer */}
+      <ClaimInspectorDrawer
+        claim={selectedClaim}
+        onClose={() => setSelectedClaim(null)}
+        onOpenVerification={onOpenVerification}
+      />
+    </div>
+  );
+}
