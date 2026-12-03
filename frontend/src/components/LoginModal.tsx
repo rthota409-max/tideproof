@@ -45,9 +45,9 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
   };
 
   return (
-    <div className="min-h-screen bg-[radial-gradient(circle_at_12%_10%,#E8F0FE_0%,#F4F8FF_45%,#FFFFFF_100%)] grid grid-cols-1 lg:grid-cols-2">
-      {/* Left Panel: Google Workspace Editorial Brand Column */}
-      <div className="border-b lg:border-b-0 lg:border-r border-[#DDE3EA]/80 px-8 py-12 lg:px-16 flex flex-col justify-between">
+    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-2">
+      {/* Left Panel: Gemini Editorial Brand Column */}
+      <div className="border-b lg:border-b-0 lg:border-r border-[#1A73E8]/15 px-8 py-12 lg:px-16 flex flex-col justify-between">
         <div className="max-w-md space-y-7 my-auto">
           <div className="space-y-4">
             <div className="flex items-center gap-2.5">
@@ -107,15 +107,15 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
         </p>
       </div>
 
-      {/* Right Panel: Clean Material 3 Auth Card */}
+      {/* Right Panel: Clean Gemini Frosted Glass Auth Card */}
       <div className="flex items-center justify-center px-6 py-12">
-        <div className="w-full max-w-md gm3-card rounded-3xl p-8 space-y-6">
+        <div className="w-full max-w-md gemini-card rounded-3xl p-8 space-y-6">
           {/* 2-Option Segmented Role Selector */}
           <div className="space-y-2">
             <span className="block text-[11px] font-medium text-[#5F6368] uppercase tracking-wider">
               Select Portal Role
             </span>
-            <div className="grid grid-cols-2 gap-1.5 p-1 rounded-full bg-[#F0F4F9] border border-[#DDE3EA]">
+            <div className="grid grid-cols-2 gap-1.5 p-1 rounded-full gemini-nested border border-[#1A73E8]/15">
               <button
                 type="button"
                 onClick={() => setRole("community_user")}

@@ -90,8 +90,8 @@ export function App() {
 
   return (
     <div className="min-h-screen flex flex-col text-[#1F1F1F]">
-      {/* Translucent Google Material 3 Top Navigation Bar */}
-      <header className="h-14 sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b border-[#DDE3EA] px-4 lg:px-6 flex items-center justify-between gap-3 shrink-0">
+      {/* Translucent Gemini Top Navigation Bar */}
+      <header className="h-14 sticky top-0 z-30 gemini-nav px-4 lg:px-6 flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-4 min-w-0">
           <div className="flex items-center gap-2 shrink-0">
             <span className="w-2.5 h-2.5 rounded-full bg-[#1A73E8]" />

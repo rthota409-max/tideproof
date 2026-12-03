@@ -166,7 +166,7 @@ export function ClaimVerificationPage({
   if (loading && !detail) {
     return (
       <div className="max-w-7xl mx-auto px-6 py-8">
-        <div className="bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] p-8 flex items-center gap-3 text-sm text-[#5F6368]">
+        <div className="gemini-card rounded-2xl p-8 flex items-center gap-3 text-sm text-[#5F6368]">
           <RefreshCw className="w-4 h-4 animate-spin text-[#1A73E8]" />
           <span>
             Loading verification dossier for{" "}
@@ -225,7 +225,7 @@ export function ClaimVerificationPage({
   if (isCommunity) {
     return (
       <div className="max-w-5xl mx-auto px-6 py-6 space-y-6">
-        <section className="bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] p-5 space-y-4">
+        <section className="gemini-card rounded-2xl p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-3">
               <label
@@ -316,10 +316,19 @@ export function ClaimVerificationPage({
     );
   }
 
+  const verdictEdge =
+    detail.verdict === "CONSISTENT"
+      ? "gemini-edge-consistent"
+      : detail.verdict === "CONTRADICTED"
+      ? "gemini-edge-contradicted"
+      : detail.verdict === "DISPUTED"
+      ? "gemini-edge-disputed"
+      : "gemini-edge-nyv";
+
   return (
     <div className="max-w-7xl mx-auto px-6 py-6 space-y-6">
-      {/* Top Selector & Metadata Bar — clean non-overlapping flex/grid */}
-      <section className="bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] p-5 space-y-4">
+      {/* Top Selector & Metadata Bar — Gemini Frosted Glass + Verdict Edging */}
+      <section className={`gemini-card ${verdictEdge} rounded-2xl p-5 space-y-4`}>
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2.5 min-w-0">
             <label
@@ -432,7 +441,7 @@ export function ClaimVerificationPage({
         {/* Main Column */}
         <div className="lg:col-span-2 space-y-6">
           {/* Interactive NDVI & MNDWI Time-Series Chart */}
-          <section ref={chartSectionRef} className="bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] p-5">
+          <section ref={chartSectionRef} className="gemini-card rounded-2xl p-5">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
               <div>
                 <div className="flex items-center gap-2">
@@ -571,7 +580,7 @@ export function ClaimVerificationPage({
 
           {/* Counterfactual Comparison Strip */}
           <section className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <div className="bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] p-4">
+            <div className="gemini-card rounded-2xl p-4">
               <div className="flex items-center justify-between gap-1">
                 <p className="text-[11px] font-medium text-[#5F6368] uppercase tracking-wider">
                   Claim ΔNDVI
@@ -583,7 +592,7 @@ export function ClaimVerificationPage({
                 {deltaClaim.toFixed(2)}
               </p>
             </div>
-            <div className="bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] p-4">
+            <div className="gemini-card rounded-2xl p-4">
               <div className="flex items-center justify-between gap-1">
                 <p className="text-[11px] font-medium text-[#5F6368] uppercase tracking-wider">
                   Controls ΔNDVI
@@ -595,7 +604,7 @@ export function ClaimVerificationPage({
                 {deltaControls.toFixed(2)}
               </p>
             </div>
-            <div className="bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] p-4">
+            <div className="gemini-card rounded-2xl p-4">
               <div className="flex items-center justify-between gap-1">
                 <p className="text-[11px] font-medium text-[#5F6368] uppercase tracking-wider">
                   Z-Score / Rank
@@ -610,7 +619,7 @@ export function ClaimVerificationPage({
                 </span>
               </p>
             </div>
-            <div className="bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] p-4">
+            <div className="gemini-card rounded-2xl p-4">
               <div className="flex items-center justify-between gap-1">
                 <p className="text-[11px] font-medium text-[#5F6368] uppercase tracking-wider">
                   Matched Twins
@@ -626,7 +635,7 @@ export function ClaimVerificationPage({
 
           {/* Two Side-by-Side Evidence Cards */}
           <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] p-5">
+            <div className="gemini-card rounded-2xl p-5">
               <div className="flex items-center gap-2 mb-3">
                 <CheckCircle2 className="w-4 h-4 text-[#1A73E8]" />
                 <h3 className="text-sm font-semibold text-[#1F1F1F]">
@@ -640,7 +649,7 @@ export function ClaimVerificationPage({
               </ul>
             </div>
 
-            <div className="bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] p-5">
+            <div className="gemini-card rounded-2xl p-5">
               <div className="flex items-center gap-2 mb-3">
                 <Info className="w-4 h-4 text-[#5F6368]" />
                 <h3 className="text-sm font-semibold text-[#1F1F1F]">
@@ -657,7 +666,7 @@ export function ClaimVerificationPage({
 
           {/* Post-Disturbance Canopy Recovery & Survival Estimate */}
           {detail.disturbance_recovery && (
-            <section className="bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] p-5 space-y-3">
+            <section className="gemini-card rounded-2xl p-5 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <h3 className="text-sm font-semibold text-[#1F1F1F]">
@@ -767,7 +776,7 @@ export function ClaimVerificationPage({
 
           {/* Three-Source Intake Reconciliation */}
           {detail.source_reconciliation && (
-            <section className="bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] p-5 space-y-4">
+            <section className="gemini-card rounded-2xl p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 className="text-sm font-semibold text-[#1F1F1F]">
@@ -925,7 +934,7 @@ export function ClaimVerificationPage({
           </div>
 
           {/* Verifier Decisions & Evidence Requests */}
-          <section className="bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] p-5 space-y-4">
+          <section className="gemini-card rounded-2xl p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-sm font-semibold text-[#1F1F1F]">
@@ -1153,7 +1162,7 @@ export function ClaimVerificationPage({
         {/* Side Column */}
         <div className="space-y-6">
           {/* Evidence-Sufficiency Score (0-100) */}
-          <section className="bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] p-5">
+          <section className="gemini-card rounded-2xl p-5">
             <div className="flex items-baseline justify-between mb-4">
               <div>
                 <div className="flex items-center gap-2">
@@ -1202,7 +1211,7 @@ export function ClaimVerificationPage({
 
           {/* Satellite Provenance (Rasterio) — shown for real_sentinel2 claims */}
           {detail.data_origin === "real_sentinel2" && (detail.scene_ids?.length ?? 0) > 0 && (
-            <section className="bg-white border border-[#D3E3FD] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] p-5 space-y-3">
+            <section className="gemini-card rounded-2xl p-5 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-sm font-semibold text-[#1F1F1F]">
                   Satellite Provenance (Rasterio)
@@ -1228,7 +1237,7 @@ export function ClaimVerificationPage({
           )}
 
           {/* Baseline & Overlap Check */}
-          <section className="bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] p-5 space-y-3">
+          <section className="gemini-card rounded-2xl p-5 space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-semibold text-[#1F1F1F]">
                 Baseline &amp; Overlap Check
@@ -1278,7 +1287,7 @@ export function ClaimVerificationPage({
           </section>
 
           {/* Indicative Carbon Range — Low / Central / High */}
-          <section className="bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] p-5 space-y-3">
+          <section className="gemini-card rounded-2xl p-5 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <h2 className="text-sm font-semibold text-[#1F1F1F]">
@@ -1343,7 +1352,7 @@ export function ClaimVerificationPage({
           </section>
 
           {/* Limitations & Scope */}
-          <section className="bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] p-5 space-y-2.5">
+          <section className="gemini-card rounded-2xl p-5 space-y-2.5">
             <div className="flex items-center gap-2">
               <ShieldAlert className="w-4 h-4 text-[#5F6368]" />
               <h2 className="text-sm font-semibold text-[#1F1F1F]">

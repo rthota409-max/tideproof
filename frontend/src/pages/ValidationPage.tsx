@@ -48,7 +48,7 @@ export function ValidationPage() {
   if (loading && !data) {
     return (
       <div className="max-w-7xl mx-auto px-6 py-8">
-        <div className="bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] p-8 text-sm text-[#5F6368]">
+        <div className="gemini-card rounded-2xl p-8 text-sm text-[#5F6368]">
           Loading 160-case adversarial stress-test validation suite...
         </div>
       </div>
@@ -70,7 +70,7 @@ export function ValidationPage() {
   return (
     <div className="max-w-7xl mx-auto px-6 py-6 space-y-6">
       {/* Header */}
-      <section className="bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <section className="gemini-card rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-base font-semibold text-[#1F1F1F]">
             Adversarial Stress Test &amp; Detector Validation
@@ -94,7 +94,7 @@ export function ValidationPage() {
 
       {/* KPI Strip with 95% Wilson CIs */}
       <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-        <div className="bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] p-4">
+        <div className="gemini-card rounded-2xl p-4">
           <p className="text-[11px] font-medium text-[#5F6368] uppercase tracking-wider">
             Macro Precision
           </p>
@@ -105,7 +105,7 @@ export function ValidationPage() {
             {formatCi(m.precision_ci_95)}
           </p>
         </div>
-        <div className="bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] p-4">
+        <div className="gemini-card rounded-2xl p-4">
           <p className="text-[11px] font-medium text-[#5F6368] uppercase tracking-wider">
             Macro Recall
           </p>
@@ -116,7 +116,7 @@ export function ValidationPage() {
             {formatCi(m.recall_ci_95)}
           </p>
         </div>
-        <div className="bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] p-4">
+        <div className="gemini-card rounded-2xl p-4">
           <p className="text-[11px] font-medium text-[#5F6368] uppercase tracking-wider">
             Macro F1 Score
           </p>
@@ -127,7 +127,7 @@ export function ValidationPage() {
             {formatCi(m.f1_ci_95)}
           </p>
         </div>
-        <div className="bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] p-4">
+        <div className="gemini-card rounded-2xl p-4">
           <p className="text-[11px] font-medium text-[#5F6368] uppercase tracking-wider">
             False Contradiction
           </p>
@@ -138,7 +138,7 @@ export function ValidationPage() {
             NYV/Consistent → CTD
           </p>
         </div>
-        <div className="bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] p-4">
+        <div className="gemini-card rounded-2xl p-4">
           <p className="text-[11px] font-medium text-[#5F6368] uppercase tracking-wider">
             Tamper Detection
           </p>
@@ -146,7 +146,7 @@ export function ValidationPage() {
             {m.tamper_detection_rate_pct.toFixed(1)}%
           </p>
         </div>
-        <div className="bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] p-4">
+        <div className="gemini-card rounded-2xl p-4">
           <p className="text-[11px] font-medium text-[#5F6368] uppercase tracking-wider">
             Overlap Detection
           </p>
@@ -159,7 +159,7 @@ export function ValidationPage() {
       {/* Confusion Matrix + Per-Detector Breakdown */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* 4x4 Confusion Matrix */}
-        <section className="lg:col-span-2 bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] p-5 space-y-4">
+        <section className="lg:col-span-2 gemini-card rounded-2xl p-5 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold text-[#1F1F1F]">
               Four-Verdict Confusion Matrix ({data.total_cases} cases)
@@ -215,7 +215,7 @@ export function ValidationPage() {
           {data.detectors.map((det) => (
             <div
               key={det.name}
-              className="bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] p-4 space-y-1.5"
+              className="gemini-card rounded-2xl p-4 space-y-1.5"
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1F1F1F]">
@@ -237,7 +237,7 @@ export function ValidationPage() {
 
       {/* Misclassified & Boundary Cases + Known Failure Modes */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <section className="lg:col-span-2 bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] overflow-hidden">
+        <section className="lg:col-span-2 gemini-card rounded-2xl overflow-hidden">
           <div className="px-5 py-4 border-b border-[#DDE3EA] flex items-center justify-between">
             <h2 className="text-sm font-semibold text-[#1F1F1F]">
               Misclassified &amp; Boundary Cases ({data.misclassified_cases?.length ?? 0})
@@ -276,7 +276,7 @@ export function ValidationPage() {
           </div>
         </section>
 
-        <section className="bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] p-5 space-y-3">
+        <section className="gemini-card rounded-2xl p-5 space-y-3">
           <div className="flex items-center gap-2">
             <AlertCircle className="w-4 h-4 text-[#5F6368]" />
             <h2 className="text-sm font-semibold text-[#1F1F1F]">Known Failure Modes</h2>

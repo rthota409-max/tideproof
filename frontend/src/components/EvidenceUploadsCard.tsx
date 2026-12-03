@@ -177,7 +177,7 @@ export function EvidenceUploadsCard({
   };
 
   return (
-    <section className="bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] p-5 space-y-5">
+    <section className="gemini-card rounded-2xl p-5 space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="text-sm font-semibold text-[#1F1F1F]">
@@ -483,7 +483,7 @@ export function EvidenceUploadsCard({
           onClick={() => setLightboxUpload(null)}
         >
           <div
-            className="bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] max-w-2xl w-full overflow-hidden"
+            className="gemini-card rounded-2xl max-w-2xl w-full overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="px-4 py-3 border-b border-[#DDE3EA] flex items-center justify-between">

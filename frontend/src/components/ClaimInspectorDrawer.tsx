@@ -17,11 +17,19 @@ export function ClaimInspectorDrawer({
 
   const sufficiencyPct = Math.round(claim.evidence_sufficiency_score * 100);
   const isSufficient = sufficiencyPct >= 55;
+  const verdictEdge =
+    claim.verdict === "CONSISTENT"
+      ? "gemini-edge-consistent"
+      : claim.verdict === "CONTRADICTED"
+      ? "gemini-edge-contradicted"
+      : claim.verdict === "DISPUTED"
+      ? "gemini-edge-disputed"
+      : "gemini-edge-nyv";
 
   return (
     <aside
       aria-label="Claim Inspector"
-      className="absolute top-4 right-4 bottom-4 w-96 max-w-[calc(100vw-2rem)] bg-white/95 backdrop-blur-md border border-[#DDE3EA] rounded-2xl shadow-lg flex flex-col z-20 overflow-hidden"
+      className={`absolute top-4 right-4 bottom-4 w-96 max-w-[calc(100vw-2rem)] gemini-card ${verdictEdge} rounded-2xl flex flex-col z-20 overflow-hidden`}
     >
       {/* Header */}
       <div className="px-5 py-4 border-b border-[#DDE3EA] flex items-start justify-between gap-3">

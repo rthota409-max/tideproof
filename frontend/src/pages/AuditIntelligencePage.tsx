@@ -125,7 +125,7 @@ export function AuditIntelligencePage({
   return (
     <div className="max-w-7xl mx-auto px-6 py-6 space-y-6">
       {/* Audit Budget Simulator */}
-      <section className="bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] p-5 space-y-5">
+      <section className="gemini-card rounded-2xl p-5 space-y-5">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
@@ -326,7 +326,7 @@ export function AuditIntelligencePage({
       )}
 
       {/* Ranked Audit Queue Table */}
-      <section className="bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] overflow-hidden">
+      <section className="gemini-card rounded-2xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>

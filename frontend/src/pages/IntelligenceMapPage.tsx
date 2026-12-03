@@ -369,7 +369,7 @@ export function IntelligenceMapPage({ onOpenVerification, user }: IntelligenceMa
       {/* Top-Left Floating Layer & Filter Panel */}
       <section
         aria-label="Layers and Filters"
-        className="absolute top-4 left-4 w-80 max-w-[calc(100vw-2rem)] bg-white/95 backdrop-blur-md border border-[#DDE3EA] rounded-2xl p-4 z-10 space-y-4 shadow-sm"
+        className="absolute top-4 left-4 w-80 max-w-[calc(100vw-2rem)] gemini-card rounded-2xl p-4 z-10 space-y-4"
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -460,7 +460,7 @@ export function IntelligenceMapPage({ onOpenVerification, user }: IntelligenceMa
       </section>
 
       {/* Bottom-Left Compact Legend & Summary */}
-      <div className="absolute bottom-4 left-4 bg-white/95 backdrop-blur-md border border-[#DDE3EA] rounded-2xl px-4 py-2.5 z-10 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#5F6368] shadow-sm">
+      <div className="absolute bottom-4 left-4 gemini-card rounded-2xl px-4 py-2.5 z-10 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#5F6368]">
         {(["CONSISTENT", "CONTRADICTED", "NOT YET VERIFIABLE", "DISPUTED"] as Verdict[]).map(
           (v) => (
             <span key={v} className="inline-flex items-center gap-1.5">

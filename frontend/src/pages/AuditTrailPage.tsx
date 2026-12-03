@@ -89,7 +89,7 @@ export function AuditTrailPage({ userRole, ledgerVersion }: AuditTrailPageProps)
   return (
     <div className="max-w-7xl mx-auto px-6 py-6 space-y-6">
       {/* Header & Controls */}
-      <section className="bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <section className="gemini-card rounded-2xl p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="text-base font-semibold text-[#1F1F1F]">
@@ -167,7 +167,7 @@ export function AuditTrailPage({ userRole, ledgerVersion }: AuditTrailPageProps)
 
       {/* Publish Head Hash & External Anchor Verification Card */}
       {ledger && (
-        <section className="bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
+        <section className="gemini-card rounded-2xl p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
           <div className="flex items-center gap-4">
             <div className="p-2 bg-white border border-[#DDE3EA] rounded-md shrink-0">
               <QRCodeSVG value={ledger.latest_block_hash} size={80} level="M" />
@@ -226,7 +226,7 @@ export function AuditTrailPage({ userRole, ledgerVersion }: AuditTrailPageProps)
       )}
 
       {loading && !ledger ? (
-        <div className="bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] p-8 text-sm text-[#5F6368]">
+        <div className="gemini-card rounded-2xl p-8 text-sm text-[#5F6368]">
           Loading SHA-256 audit ledger...
         </div>
       ) : (
