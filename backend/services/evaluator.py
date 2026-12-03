@@ -110,6 +110,24 @@ def evaluate_all_claims(db_path: Path | None = None) -> list[dict[str, Any]]:
                 """
             ).fetchall()
         ]
+        try:
+            dec_all = [
+                dict(r)
+                for r in conn.execute(
+                    "SELECT * FROM verifier_decisions ORDER BY id DESC"
+                ).fetchall()
+            ]
+        except Exception:
+            dec_all = []
+        try:
+            req_all = [
+                dict(r)
+                for r in conn.execute(
+                    "SELECT * FROM evidence_requests ORDER BY id DESC"
+                ).fetchall()
+            ]
+        except Exception:
+            req_all = []
 
     ts_by_claim: dict[int, list[dict[str, Any]]] = defaultdict(list)
     for row in ts_all:
@@ -129,6 +147,12 @@ def evaluate_all_claims(db_path: Path | None = None) -> list[dict[str, Any]]:
         }
         for row in up_counts
     }
+    decisions_by_code: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for row in dec_all:
+        decisions_by_code[str(row["claim_code"])].append(row)
+    requests_by_code: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for row in req_all:
+        requests_by_code[str(row["claim_code"])].append(row)
 
     overlap_map = detect_overlaps(claim_rows)
     evaluated: list[dict[str, Any]] = []
@@ -209,6 +233,8 @@ def evaluate_all_claims(db_path: Path | None = None) -> list[dict[str, Any]]:
                 "stac_metadata": stac_sample,
                 "pending_uploads_count": uploads_by_code.get(code, {}).get("pending_uploads", 0),
                 "total_uploads_count": uploads_by_code.get(code, {}).get("total_uploads", 0),
+                "verifier_decisions": decisions_by_code.get(code, []),
+                "evidence_requests": requests_by_code.get(code, []),
                 "workflow_state": wf_by_code.get(
                     code,
                     {

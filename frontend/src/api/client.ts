@@ -248,3 +248,43 @@ export function fetchValidationSummary(signal?: AbortSignal): Promise<Validation
 export function runValidationSuite(): Promise<ValidationResponse> {
   return requestJson<ValidationResponse>("/api/validation/run", { method: "POST" });
 }
+
+export function recordVerifierDecision(
+  claimId: string,
+  payload: {
+    decision: "Verified" | "Flagged" | "More Evidence Required" | "Dispute Escalated";
+    rationale: string;
+  },
+): Promise<WriteActionResponse> {
+  return requestJson<WriteActionResponse>(`/api/claims/${encodeURIComponent(claimId)}/decisions`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function createEvidenceRequest(
+  claimId: string,
+  payload: { requested_item: string; details: string },
+): Promise<WriteActionResponse> {
+  return requestJson<WriteActionResponse>(
+    `/api/claims/${encodeURIComponent(claimId)}/evidence-requests`,
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    },
+  );
+}
+
+export function updateEvidenceRequest(
+  claimId: string,
+  requestId: number,
+  payload: { status: "open" | "submitted" | "resolved"; resolution_note?: string },
+): Promise<WriteActionResponse> {
+  return requestJson<WriteActionResponse>(
+    `/api/claims/${encodeURIComponent(claimId)}/evidence-requests/${requestId}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    },
+  );
+}

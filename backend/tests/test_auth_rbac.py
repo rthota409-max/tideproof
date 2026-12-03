@@ -201,3 +201,66 @@ def test_community_user_submits_new_claim_and_mine_only_scoping() -> None:
     verify_resp = client.post("/api/ledger/verify", json={})
     assert verify_resp.status_code == 200
     assert verify_resp.json()["valid"] is True
+
+
+def test_verifier_decisions_evidence_requests_and_security_headers() -> None:
+    comm_headers = _login("user_shg")
+    ver_headers = _login("verifier")
+
+    # Community user cannot record formal decisions or issue evidence requests
+    r_dec_comm = client.post(
+        "/api/claims/CLM-2024-001/decisions",
+        json={"decision": "Verified", "rationale": "Self approval"},
+        headers=comm_headers,
+    )
+    assert r_dec_comm.status_code == 403
+
+    r_req_comm = client.post(
+        "/api/claims/CLM-2024-001/evidence-requests",
+        json={"requested_item": "Photo", "details": "Need photo"},
+        headers=comm_headers,
+    )
+    assert r_req_comm.status_code == 403
+
+    # Verifier records decision & issues evidence request
+    r_dec = client.post(
+        "/api/claims/CLM-2024-001/decisions",
+        json={"decision": "Verified", "rationale": "Consistent with GMW and DiD trajectory."},
+        headers=ver_headers,
+    )
+    assert r_dec.status_code == 200
+    assert r_dec.headers.get("X-Content-Type-Options") == "nosniff"
+    assert r_dec.headers.get("X-Frame-Options") == "DENY"
+
+    r_req = client.post(
+        "/api/claims/CLM-2024-001/evidence-requests",
+        json={"requested_item": "Geotagged transect photo", "details": "Upload north bank photo."},
+        headers=ver_headers,
+    )
+    assert r_req.status_code == 201
+    req_id = r_req.json()["evidence_request"]["id"]
+
+    # Community user can mark submitted, cannot mark resolved
+    r_sub = client.patch(
+        f"/api/claims/CLM-2024-001/evidence-requests/{req_id}",
+        json={"status": "submitted", "resolution_note": "Uploaded"},
+        headers=comm_headers,
+    )
+    assert r_sub.status_code == 200
+    assert r_sub.json()["evidence_request"]["status"] == "submitted"
+
+    r_res_comm = client.patch(
+        f"/api/claims/CLM-2024-001/evidence-requests/{req_id}",
+        json={"status": "resolved"},
+        headers=comm_headers,
+    )
+    assert r_res_comm.status_code == 403
+
+    # Verifier can mark resolved
+    r_res_ver = client.patch(
+        f"/api/claims/CLM-2024-001/evidence-requests/{req_id}",
+        json={"status": "resolved", "resolution_note": "Confirmed"},
+        headers=ver_headers,
+    )
+    assert r_res_ver.status_code == 200
+    assert r_res_ver.json()["evidence_request"]["status"] == "resolved"

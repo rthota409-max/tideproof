@@ -118,6 +118,28 @@ CREATE TABLE IF NOT EXISTS claim_workflow_state (
     last_inspection_survival_pct REAL
 );
 
+CREATE TABLE IF NOT EXISTS verifier_decisions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    claim_code TEXT NOT NULL,
+    decision TEXT NOT NULL CHECK (decision IN ('Verified', 'Flagged', 'More Evidence Required', 'Dispute Escalated')),
+    rationale TEXT NOT NULL,
+    decided_by_user_id INTEGER,
+    decided_by_name TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS evidence_requests (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    claim_code TEXT NOT NULL,
+    requested_item TEXT NOT NULL,
+    details TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'submitted', 'resolved')),
+    requested_by_name TEXT NOT NULL,
+    resolution_note TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT
+);
+
 CREATE INDEX IF NOT EXISTS idx_claims_code ON claims(claim_code);
 CREATE INDEX IF NOT EXISTS idx_ts_claim_plot_date ON time_series(claim_id, plot_type, date);
 CREATE INDEX IF NOT EXISTS idx_ts_control_id ON time_series(control_id);
@@ -125,6 +147,8 @@ CREATE INDEX IF NOT EXISTS idx_sources_claim ON source_records(claim_id);
 CREATE INDEX IF NOT EXISTS idx_ledger_block ON audit_ledger(block_index);
 CREATE INDEX IF NOT EXISTS idx_users_username ON users(username);
 CREATE INDEX IF NOT EXISTS idx_uploads_claim ON claim_uploads(claim_id);
+CREATE INDEX IF NOT EXISTS idx_decisions_claim ON verifier_decisions(claim_code);
+CREATE INDEX IF NOT EXISTS idx_evreq_claim ON evidence_requests(claim_code);
 """
 
 

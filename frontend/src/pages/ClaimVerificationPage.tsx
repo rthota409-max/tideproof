@@ -22,10 +22,13 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import {
+  createEvidenceRequest,
   fetchClaimDetail,
   fetchClaims,
   fetchLedger,
+  recordVerifierDecision,
   signoffReconciliation,
+  updateEvidenceRequest,
 } from "../api/client";
 import type { ClaimDetail, ClaimSummary, UserRole } from "../types/tideproof";
 import { VerdictPill } from "../components/VerdictPill";
@@ -82,6 +85,12 @@ export function ClaimVerificationPage({
   // Role-based interactive form state
   const [submittingAction, setSubmittingAction] = useState<boolean>(false);
   const [actionToast, setActionToast] = useState<{ message: string; hash: string } | null>(null);
+  const [decisionChoice, setDecisionChoice] = useState<
+    "Verified" | "Flagged" | "More Evidence Required" | "Dispute Escalated"
+  >("Verified");
+  const [decisionRationale, setDecisionRationale] = useState<string>("");
+  const [reqItem, setReqItem] = useState<string>("");
+  const [reqDetails, setReqDetails] = useState<string>("");
   const [pendingOnlyFilter, setPendingOnlyFilter] = useState<boolean>(false);
 
   const canSubmitEvidence = userRole === "community_user";
@@ -914,6 +923,231 @@ export function ClaimVerificationPage({
               onLedgerUpdated={onLedgerUpdated}
             />
           </div>
+
+          {/* Verifier Decisions & Evidence Requests */}
+          <section className="bg-white border border-[#E2E8F0] rounded-lg p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-semibold text-[#0F172A]">
+                  Verifier Decisions &amp; Evidence Requests
+                </h3>
+                <p className="text-xs text-[#64748B] mt-0.5">
+                  Formal audit determinations and follow-up requests signed to the SHA-256 ledger.
+                </p>
+              </div>
+              <span className="text-xs text-[#64748B] tabular-nums">
+                {(detail.verifier_decisions?.length ?? 0)} decision(s) ·{" "}
+                {(detail.evidence_requests?.length ?? 0)} request(s)
+              </span>
+            </div>
+
+            {isAuditor && (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    if (!decisionRationale.trim()) return;
+                    try {
+                      setSubmittingAction(true);
+                      const res = await recordVerifierDecision(detail.claim_id, {
+                        decision: decisionChoice,
+                        rationale: decisionRationale.trim(),
+                      });
+                      detailCacheRef.current[detail.claim_id] = res.claim_detail;
+                      setDetail(res.claim_detail);
+                      setDecisionRationale("");
+                      setActionToast({
+                        message: `Decision '${decisionChoice}' recorded on Block #${res.ledger_block.block_index}`,
+                        hash: res.ledger_block.block_hash,
+                      });
+                      onLedgerUpdated();
+                    } finally {
+                      setSubmittingAction(false);
+                    }
+                  }}
+                  className="p-3.5 rounded-md bg-[#F8FAFC] border border-[#E2E8F0] space-y-2.5"
+                >
+                  <p className="text-xs font-semibold text-[#0F172A]">Record Formal Decision</p>
+                  <select
+                    value={decisionChoice}
+                    onChange={(e) =>
+                      setDecisionChoice(
+                        e.target.value as
+                          | "Verified"
+                          | "Flagged"
+                          | "More Evidence Required"
+                          | "Dispute Escalated",
+                      )
+                    }
+                    className="w-full px-2.5 py-1.5 rounded border border-[#CBD5E1] bg-white text-xs text-[#0F172A]"
+                  >
+                    <option value="Verified">Verified</option>
+                    <option value="Flagged">Flagged</option>
+                    <option value="More Evidence Required">More Evidence Required</option>
+                    <option value="Dispute Escalated">Dispute Escalated</option>
+                  </select>
+                  <input
+                    type="text"
+                    value={decisionRationale}
+                    onChange={(e) => setDecisionRationale(e.target.value)}
+                    placeholder="Decision rationale for audit dossier..."
+                    className="w-full px-2.5 py-1.5 rounded border border-[#CBD5E1] bg-white text-xs"
+                    required
+                  />
+                  <button
+                    type="submit"
+                    disabled={submittingAction || !decisionRationale.trim()}
+                    className="px-3 py-1.5 rounded-md bg-[#0F766E] hover:bg-[#115E59] text-white text-xs font-medium cursor-pointer disabled:opacity-50"
+                  >
+                    Sign Decision
+                  </button>
+                </form>
+
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    if (!reqItem.trim() || !reqDetails.trim()) return;
+                    try {
+                      setSubmittingAction(true);
+                      const res = await createEvidenceRequest(detail.claim_id, {
+                        requested_item: reqItem.trim(),
+                        details: reqDetails.trim(),
+                      });
+                      detailCacheRef.current[detail.claim_id] = res.claim_detail;
+                      setDetail(res.claim_detail);
+                      setReqItem("");
+                      setReqDetails("");
+                      setActionToast({
+                        message: `Evidence request issued on Block #${res.ledger_block.block_index}`,
+                        hash: res.ledger_block.block_hash,
+                      });
+                      onLedgerUpdated();
+                    } finally {
+                      setSubmittingAction(false);
+                    }
+                  }}
+                  className="p-3.5 rounded-md bg-[#F8FAFC] border border-[#E2E8F0] space-y-2.5"
+                >
+                  <p className="text-xs font-semibold text-[#0F172A]">Request Community Evidence</p>
+                  <input
+                    type="text"
+                    value={reqItem}
+                    onChange={(e) => setReqItem(e.target.value)}
+                    placeholder="Item (e.g. Geotagged boundary walk photo)"
+                    className="w-full px-2.5 py-1.5 rounded border border-[#CBD5E1] bg-white text-xs"
+                    required
+                  />
+                  <input
+                    type="text"
+                    value={reqDetails}
+                    onChange={(e) => setReqDetails(e.target.value)}
+                    placeholder="Specific instructions for the community..."
+                    className="w-full px-2.5 py-1.5 rounded border border-[#CBD5E1] bg-white text-xs"
+                    required
+                  />
+                  <button
+                    type="submit"
+                    disabled={submittingAction || !reqItem.trim() || !reqDetails.trim()}
+                    className="px-3 py-1.5 rounded-md border border-[#0F766E] text-[#0F766E] hover:bg-[#F0FDFA] text-xs font-medium cursor-pointer disabled:opacity-50"
+                  >
+                    Send Evidence Request
+                  </button>
+                </form>
+              </div>
+            )}
+
+            {(detail.verifier_decisions?.length ?? 0) > 0 && (
+              <div className="space-y-2">
+                <p className="text-[11px] font-medium text-[#64748B] uppercase tracking-wider">
+                  Recorded Decisions
+                </p>
+                {detail.verifier_decisions!.map((dec) => (
+                  <div
+                    key={dec.id}
+                    className="p-3 rounded-md bg-[#F8FAFC] border border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                  >
+                    <div>
+                      <span className="font-semibold text-[#0F172A]">{dec.decision}</span>
+                      <span className="text-[#475569]"> — {dec.rationale}</span>
+                    </div>
+                    <span className="text-[11px] text-[#64748B] shrink-0">
+                      {dec.decided_by_name} · {dec.created_at.slice(0, 10)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {(detail.evidence_requests?.length ?? 0) > 0 && (
+              <div className="space-y-2">
+                <p className="text-[11px] font-medium text-[#64748B] uppercase tracking-wider">
+                  Evidence Requests
+                </p>
+                {detail.evidence_requests!.map((req) => (
+                  <div
+                    key={req.id}
+                    className="p-3 rounded-md bg-[#F8FAFC] border border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                  >
+                    <div>
+                      <span className="font-semibold text-[#0F172A]">{req.requested_item}</span>
+                      <span className="text-[#475569]"> — {req.details}</span>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-white border border-[#CBD5E1] text-[#334155] uppercase">
+                        {req.status}
+                      </span>
+                      {!isAuditor && req.status === "open" && (
+                        <button
+                          type="button"
+                          disabled={submittingAction}
+                          onClick={async () => {
+                            try {
+                              setSubmittingAction(true);
+                              const res = await updateEvidenceRequest(detail.claim_id, req.id, {
+                                status: "submitted",
+                                resolution_note: "Marked submitted by community user.",
+                              });
+                              detailCacheRef.current[detail.claim_id] = res.claim_detail;
+                              setDetail(res.claim_detail);
+                              onLedgerUpdated();
+                            } finally {
+                              setSubmittingAction(false);
+                            }
+                          }}
+                          className="px-2.5 py-1 rounded bg-[#0F766E] text-white text-[11px] font-medium cursor-pointer"
+                        >
+                          Mark Submitted
+                        </button>
+                      )}
+                      {isAuditor && req.status !== "resolved" && (
+                        <button
+                          type="button"
+                          disabled={submittingAction}
+                          onClick={async () => {
+                            try {
+                              setSubmittingAction(true);
+                              const res = await updateEvidenceRequest(detail.claim_id, req.id, {
+                                status: "resolved",
+                                resolution_note: "Resolved by verifier.",
+                              });
+                              detailCacheRef.current[detail.claim_id] = res.claim_detail;
+                              setDetail(res.claim_detail);
+                              onLedgerUpdated();
+                            } finally {
+                              setSubmittingAction(false);
+                            }
+                          }}
+                          className="px-2.5 py-1 rounded bg-[#0F766E] text-white text-[11px] font-medium cursor-pointer"
+                        >
+                          Resolve
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
         </div>
 
         {/* Side Column */}

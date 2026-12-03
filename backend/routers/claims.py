@@ -437,3 +437,162 @@ def log_field_inspection(
         "ledger_block": block,
         "claim_detail": get_cached_claim_detail(claim_id),
     }
+
+
+class VerifierDecisionRequest(BaseModel):
+    decision: str = Field(..., pattern=r"^(Verified|Flagged|More Evidence Required|Dispute Escalated)$")
+    rationale: str = Field(..., min_length=3, max_length=800)
+
+
+class EvidenceRequestCreate(BaseModel):
+    requested_item: str = Field(..., min_length=3, max_length=200)
+    details: str = Field(..., min_length=3, max_length=600)
+
+
+class EvidenceRequestUpdate(BaseModel):
+    status: str = Field(..., pattern=r"^(open|submitted|resolved)$")
+    resolution_note: str | None = Field(default=None, max_length=500)
+
+
+@router.post("/{claim_id}/decisions")
+def record_verifier_decision(
+    claim_id: str,
+    payload: VerifierDecisionRequest,
+    user: dict[str, Any] = Depends(require_roles(["verifier_buyer"])),
+) -> dict[str, Any]:
+    """Record a formal verifier decision and append a signed SHA-256 ledger block."""
+    if get_cached_claim_detail(claim_id) is None:
+        raise HTTPException(status_code=404, detail=f"Claim '{claim_id}' not found")
+
+    now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    actor_label = f"{user['display_name']} ({user['role']})"
+
+    with get_connection() as conn:
+        cur = conn.execute(
+            """
+            INSERT INTO verifier_decisions (
+                claim_code, decision, rationale, decided_by_user_id, decided_by_name, created_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (claim_id, payload.decision, payload.rationale.strip(), user["id"], user["display_name"], now_iso),
+        )
+        conn.commit()
+        dec_row = dict(conn.execute("SELECT * FROM verifier_decisions WHERE id = ?", (cur.lastrowid,)).fetchone())
+
+    block = append_ledger_block(
+        claim_id=claim_id,
+        editor_role=actor_label,
+        action="VERIFIER_DECISION_RECORDED",
+        payload={
+            "claim_id": claim_id,
+            "decision": payload.decision,
+            "rationale": payload.rationale.strip(),
+            "decided_by": user["display_name"],
+        },
+    )
+    warm_cache()
+    return {
+        "status": "ok",
+        "decision": dec_row,
+        "ledger_block": block,
+        "claim_detail": get_cached_claim_detail(claim_id),
+    }
+
+
+@router.post("/{claim_id}/evidence-requests", status_code=status.HTTP_201_CREATED)
+def create_evidence_request(
+    claim_id: str,
+    payload: EvidenceRequestCreate,
+    user: dict[str, Any] = Depends(require_roles(["verifier_buyer"])),
+) -> dict[str, Any]:
+    """Create a structured evidence request for the Community User (Verifier only)."""
+    if get_cached_claim_detail(claim_id) is None:
+        raise HTTPException(status_code=404, detail=f"Claim '{claim_id}' not found")
+
+    now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    actor_label = f"{user['display_name']} ({user['role']})"
+
+    with get_connection() as conn:
+        cur = conn.execute(
+            """
+            INSERT INTO evidence_requests (
+                claim_code, requested_item, details, status, requested_by_name, created_at
+            )
+            VALUES (?, ?, ?, 'open', ?, ?)
+            """,
+            (claim_id, payload.requested_item.strip(), payload.details.strip(), user["display_name"], now_iso),
+        )
+        conn.commit()
+        req_row = dict(conn.execute("SELECT * FROM evidence_requests WHERE id = ?", (cur.lastrowid,)).fetchone())
+
+    block = append_ledger_block(
+        claim_id=claim_id,
+        editor_role=actor_label,
+        action="EVIDENCE_REQUESTED",
+        payload={
+            "claim_id": claim_id,
+            "request_id": req_row["id"],
+            "requested_item": req_row["requested_item"],
+            "requested_by": user["display_name"],
+        },
+    )
+    warm_cache()
+    return {
+        "status": "ok",
+        "evidence_request": req_row,
+        "ledger_block": block,
+        "claim_detail": get_cached_claim_detail(claim_id),
+    }
+
+
+@router.patch("/{claim_id}/evidence-requests/{request_id}")
+def update_evidence_request(
+    claim_id: str,
+    request_id: int,
+    payload: EvidenceRequestUpdate,
+    user: dict[str, Any] = Depends(require_roles(["community_user", "verifier_buyer"])),
+) -> dict[str, Any]:
+    """Update status on an evidence request (Community marks submitted; Verifier resolves)."""
+    if payload.status == "resolved" and user.get("role") != "verifier_buyer":
+        raise HTTPException(status_code=403, detail="Only Verifier / Buyer can mark an evidence request resolved.")
+
+    now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    actor_label = f"{user['display_name']} ({user['role']})"
+
+    with get_connection() as conn:
+        existing = conn.execute(
+            "SELECT * FROM evidence_requests WHERE id = ? AND claim_code = ?",
+            (request_id, claim_id),
+        ).fetchone()
+        if existing is None:
+            raise HTTPException(status_code=404, detail=f"Evidence request {request_id} not found for '{claim_id}'")
+        conn.execute(
+            """
+            UPDATE evidence_requests
+            SET status = ?, resolution_note = COALESCE(?, resolution_note), updated_at = ?
+            WHERE id = ?
+            """,
+            (payload.status, payload.resolution_note.strip() if payload.resolution_note else None, now_iso, request_id),
+        )
+        conn.commit()
+        req_row = dict(conn.execute("SELECT * FROM evidence_requests WHERE id = ?", (request_id,)).fetchone())
+
+    block = append_ledger_block(
+        claim_id=claim_id,
+        editor_role=actor_label,
+        action="EVIDENCE_REQUEST_UPDATED",
+        payload={
+            "claim_id": claim_id,
+            "request_id": request_id,
+            "new_status": payload.status,
+            "updated_by": user["display_name"],
+        },
+    )
+    warm_cache()
+    return {
+        "status": "ok",
+        "evidence_request": req_row,
+        "ledger_block": block,
+        "claim_detail": get_cached_claim_detail(claim_id),
+    }

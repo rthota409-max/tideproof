@@ -241,6 +241,27 @@ export interface SceneReference {
   cloud_cover_pct: number;
 }
 
+export interface VerifierDecision {
+  id: number;
+  claim_code: string;
+  decision: "Verified" | "Flagged" | "More Evidence Required" | "Dispute Escalated";
+  rationale: string;
+  decided_by_name: string;
+  created_at: string;
+}
+
+export interface EvidenceRequest {
+  id: number;
+  claim_code: string;
+  requested_item: string;
+  details: string;
+  status: "open" | "submitted" | "resolved";
+  requested_by_name: string;
+  resolution_note?: string | null;
+  created_at: string;
+  updated_at?: string | null;
+}
+
 export interface ClaimDetail extends ClaimSummary {
   community_name?: string;
   claimed_planting_date?: string;
@@ -256,6 +277,8 @@ export interface ClaimDetail extends ClaimSummary {
   data_origin?: string;
   scene_ids?: SceneReference[];
   stac_metadata?: StacMetadata | null;
+  verifier_decisions?: VerifierDecision[];
+  evidence_requests?: EvidenceRequest[];
   workflow_state?: ClaimWorkflowState;
 }
 
