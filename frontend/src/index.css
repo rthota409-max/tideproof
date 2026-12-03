@@ -7,11 +7,11 @@
   #root {
     min-height: 100%;
     font-family: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
-    background-color: #F7FAFF;
+    background-color: #EBF2FF;
     background-image:
-      radial-gradient(circle at 10% 8%, rgba(66, 133, 244, 0.16) 0%, transparent 46%),
-      radial-gradient(circle at 88% 12%, rgba(56, 189, 248, 0.14) 0%, transparent 42%),
-      radial-gradient(circle at 50% 95%, rgba(129, 140, 248, 0.12) 0%, transparent 50%);
+      radial-gradient(circle at 8% 8%, rgba(26, 115, 232, 0.30) 0%, transparent 48%),
+      radial-gradient(circle at 92% 10%, rgba(14, 165, 233, 0.26) 0%, transparent 45%),
+      radial-gradient(circle at 50% 95%, rgba(99, 102, 241, 0.22) 0%, transparent 52%);
     background-attachment: fixed;
     color: #1F1F1F;
     -webkit-font-smoothing: antialiased;
@@ -33,11 +33,11 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Gemini Top Navigation Bar with subtle bottom gradient hairline */
+/* Gemini Top Navigation Bar with crisp 2px gradient hairline */
 .gemini-nav {
-  background: rgba(248, 251, 255, 0.78);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: rgba(242, 247, 255, 0.78);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
   position: relative;
 }
 
@@ -47,85 +47,89 @@
   left: 0;
   right: 0;
   bottom: 0;
-  height: 1px;
+  height: 2px;
   background: linear-gradient(
     90deg,
-    rgba(66, 133, 244, 0.18),
-    rgba(56, 189, 248, 0.22),
-    rgba(129, 140, 248, 0.18)
+    rgba(26, 115, 232, 0.45),
+    rgba(14, 165, 233, 0.50),
+    rgba(99, 102, 241, 0.45)
   );
   pointer-events: none;
 }
 
-/* Gemini Frosted Glass Card with Blue-Sky-Indigo Gradient Border */
+/* Gemini Frosted Glass Card with Visible Blue-Sky-Indigo Gradient Edging */
 .gemini-card {
-  background-color: rgba(255, 255, 255, 0.76);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid transparent;
+  background-color: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1.5px solid transparent;
   background-image:
-    linear-gradient(rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.78)),
-    linear-gradient(135deg, rgba(66, 133, 244, 0.34), rgba(56, 189, 248, 0.28), rgba(129, 140, 248, 0.30));
+    linear-gradient(rgba(255, 255, 255, 0.76), rgba(244, 248, 255, 0.74)),
+    linear-gradient(135deg, rgba(26, 115, 232, 0.62), rgba(14, 165, 233, 0.55), rgba(99, 102, 241, 0.58));
   background-origin: padding-box, border-box;
   background-clip: padding-box, border-box;
-  box-shadow: 0 4px 20px rgba(26, 115, 232, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  box-shadow: 0 8px 30px rgba(26, 115, 232, 0.12), 0 0 0 1px rgba(26, 115, 232, 0.08);
   transition: all 180ms ease;
 }
 
 .gemini-card-interactive:hover {
   background-image:
-    linear-gradient(rgba(255, 255, 255, 0.84), rgba(255, 255, 255, 0.84)),
-    linear-gradient(135deg, rgba(66, 133, 244, 0.55), rgba(56, 189, 248, 0.48), rgba(129, 140, 248, 0.50));
-  box-shadow: 0 8px 28px rgba(26, 115, 232, 0.11), 0 2px 6px rgba(15, 23, 42, 0.04);
+    linear-gradient(rgba(255, 255, 255, 0.84), rgba(244, 248, 255, 0.82)),
+    linear-gradient(135deg, rgba(26, 115, 232, 0.85), rgba(14, 165, 233, 0.78), rgba(99, 102, 241, 0.80));
+  box-shadow: 0 12px 34px rgba(26, 115, 232, 0.18), 0 2px 8px rgba(15, 23, 42, 0.06);
 }
 
 /* Soft Blue Translucent Nested Panels */
 .gemini-nested {
-  background: rgba(232, 240, 254, 0.45);
+  background: rgba(219, 234, 254, 0.55);
 }
 
 /* Gemini Focus Ring for Inputs & Active Controls */
 .gemini-input:focus {
   outline: none;
-  box-shadow: 0 0 0 3px rgba(66, 133, 244, 0.16);
+  box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.22);
   border-color: #1A73E8;
 }
 
-/* Verdict-Tinted Colored Edging */
+/* Verdict-Tinted Colored Edging (Crisp 2px) */
 .gemini-edge-consistent {
+  border-width: 2px;
   background-image:
-    linear-gradient(rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.82)),
-    linear-gradient(135deg, rgba(19, 115, 51, 0.35), rgba(66, 133, 244, 0.25));
+    linear-gradient(rgba(255, 255, 255, 0.80), rgba(246, 252, 248, 0.78)),
+    linear-gradient(135deg, rgba(19, 115, 51, 0.72), rgba(26, 115, 232, 0.58));
 }
 
 .gemini-edge-contradicted {
+  border-width: 2px;
   background-image:
-    linear-gradient(rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.82)),
-    linear-gradient(135deg, rgba(197, 34, 31, 0.35), rgba(244, 114, 182, 0.22));
+    linear-gradient(rgba(255, 255, 255, 0.80), rgba(254, 244, 244, 0.78)),
+    linear-gradient(135deg, rgba(197, 34, 31, 0.72), rgba(236, 72, 153, 0.52));
 }
 
 .gemini-edge-nyv {
+  border-width: 2px;
   background-image:
-    linear-gradient(rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.82)),
-    linear-gradient(135deg, rgba(176, 96, 0, 0.35), rgba(251, 191, 36, 0.25));
+    linear-gradient(rgba(255, 255, 255, 0.80), rgba(255, 250, 235, 0.78)),
+    linear-gradient(135deg, rgba(176, 96, 0, 0.72), rgba(245, 158, 11, 0.58));
 }
 
 .gemini-edge-disputed {
+  border-width: 2px;
   background-image:
-    linear-gradient(rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.82)),
-    linear-gradient(135deg, rgba(118, 39, 187, 0.38), rgba(99, 102, 241, 0.28));
+    linear-gradient(rgba(255, 255, 255, 0.80), rgba(247, 242, 254, 0.78)),
+    linear-gradient(135deg, rgba(118, 39, 187, 0.75), rgba(99, 102, 241, 0.62));
 }
 
 /* Keep legacy helper mapped to gemini-card */
 .gm3-card {
-  background-color: rgba(255, 255, 255, 0.78);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid transparent;
+  background-color: rgba(255, 255, 255, 0.74);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1.5px solid transparent;
   background-image:
-    linear-gradient(rgba(255, 255, 255, 0.80), rgba(255, 255, 255, 0.80)),
-    linear-gradient(135deg, rgba(66, 133, 244, 0.34), rgba(56, 189, 248, 0.28), rgba(129, 140, 248, 0.30));
+    linear-gradient(rgba(255, 255, 255, 0.76), rgba(244, 248, 255, 0.74)),
+    linear-gradient(135deg, rgba(26, 115, 232, 0.62), rgba(14, 165, 233, 0.55), rgba(99, 102, 241, 0.58));
   background-origin: padding-box, border-box;
   background-clip: padding-box, border-box;
-  box-shadow: 0 4px 20px rgba(26, 115, 232, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  box-shadow: 0 8px 30px rgba(26, 115, 232, 0.12), 0 0 0 1px rgba(26, 115, 232, 0.08);
 }
