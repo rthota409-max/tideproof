@@ -186,6 +186,25 @@ def authenticate_user(
     }
 
 
+def get_optional_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer_scheme),
+) -> dict[str, Any] | None:
+    """Return authenticated user if a valid Bearer token is provided, else None."""
+    if credentials is None or credentials.scheme.lower() != "bearer":
+        return None
+    try:
+        payload = decode_access_token(credentials.credentials)
+        return {
+            "id": payload["user_id"],
+            "username": payload["username"],
+            "display_name": payload["display_name"],
+            "organization": payload["organization"],
+            "role": payload["role"],
+        }
+    except HTTPException:
+        return None
+
+
 def get_current_user(
     credentials: HTTPAuthorizationCredentials | None = Depends(_bearer_scheme),
 ) -> dict[str, Any]:

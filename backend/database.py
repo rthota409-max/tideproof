@@ -22,7 +22,8 @@ CREATE TABLE IF NOT EXISTS claims (
     gmw_pre_restoration_cover_pct REAL NOT NULL,
     cloud_cover_pct REAL NOT NULL,
     observation_count INTEGER NOT NULL,
-    community_notes TEXT NOT NULL
+    community_notes TEXT NOT NULL,
+    owner_username TEXT
 );
 
 CREATE TABLE IF NOT EXISTS time_series (

@@ -126,8 +126,18 @@ def test_file_upload_sha256_serving_and_review_rbac() -> None:
     assert verify_resp.json()["valid"] is True
 
 
-def test_community_user_submits_new_claim() -> None:
+def test_community_user_submits_new_claim_and_mine_only_scoping() -> None:
     comm_headers = _login("user_shg")
+    ver_headers = _login("verifier")
+
+    # Seeded community_user owns 4 claims, verifier sees all 24+
+    mine_before = client.get("/api/claims?mine_only=true", headers=comm_headers)
+    assert mine_before.status_code == 200
+    assert mine_before.json()["total"] == 4
+
+    all_before = client.get("/api/claims", headers=ver_headers)
+    assert all_before.status_code == 200
+    assert all_before.json()["total"] >= 24
 
     resp = client.post(
         "/api/claims",
@@ -147,7 +157,16 @@ def test_community_user_submits_new_claim() -> None:
     assert resp.status_code == 201
     new_code = resp.json()["claim"]["claim_id"]
 
-    # Immediately visible in GET /api/claims
-    all_claims = client.get("/api/claims")
-    assert all_claims.status_code == 200
-    assert any(c["claim_id"] == new_code for c in all_claims.json()["claims"])
+    # Immediately visible in GET /api/claims/{new_code} and mine_only=true
+    detail = client.get(f"/api/claims/{new_code}")
+    assert detail.status_code == 200
+    assert detail.json()["claim_id"] == new_code
+
+    mine_after = client.get("/api/claims?mine_only=true", headers=comm_headers)
+    assert mine_after.status_code == 200
+    assert any(c["claim_id"] == new_code for c in mine_after.json()["claims"])
+
+    # Ledger verifies cleanly after CLAIM_REGISTERED block
+    verify_resp = client.post("/api/ledger/verify", json={})
+    assert verify_resp.status_code == 200
+    assert verify_resp.json()["valid"] is True

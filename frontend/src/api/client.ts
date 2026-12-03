@@ -150,6 +150,7 @@ export function fetchClaims(
     verdict?: Verdict;
     min_priority?: number;
     has_overlap?: boolean;
+    mine_only?: boolean;
   },
   signal?: AbortSignal
 ): Promise<ClaimsListResponse> {
@@ -157,6 +158,7 @@ export function fetchClaims(
   if (params?.verdict) query.set("verdict", params.verdict);
   if (params?.min_priority !== undefined) query.set("min_priority", String(params.min_priority));
   if (params?.has_overlap !== undefined) query.set("has_overlap", String(params.has_overlap));
+  if (params?.mine_only) query.set("mine_only", "true");
   const qs = query.toString();
   return requestJson<ClaimsListResponse>(`/api/claims${qs ? `?${qs}` : ""}`, { signal });
 }

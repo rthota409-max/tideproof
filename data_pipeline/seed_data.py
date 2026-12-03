@@ -123,7 +123,8 @@ def _build_claim_specs() -> list[dict[str, Any]]:
         # --- 8 CONSISTENT claims (low GMW overlap, strong post-planting NDVI gain) ---
         {
             "claim_code": "CLM-2024-001",
-            "organization_name": "Coastal Restoration Trust",
+            "owner_username": "user_shg",
+            "organization_name": "Pichavaram Women's SHG",
             "community_name": "Killai Fisherfolk Collective",
             "site_name": "Killai North Mudflat A",
             "claimed_planting_date": "2020-07-15",
@@ -134,7 +135,8 @@ def _build_claim_specs() -> list[dict[str, Any]]:
         },
         {
             "claim_code": "CLM-2024-002",
-            "organization_name": "Coastal Restoration Trust",
+            "owner_username": "user_shg",
+            "organization_name": "Pichavaram Women's SHG",
             "community_name": "Pichavaram Gram Sabha",
             "site_name": "Vellar Channel Fringe B",
             "claimed_planting_date": "2020-01-20",
@@ -284,7 +286,8 @@ def _build_claim_specs() -> list[dict[str, Any]]:
         # --- 6 NOT YET VERIFIABLE claims (2 recent <14mo, 2 small <0.4ha, 2 cloudy >55%) ---
         {
             "claim_code": "CLM-2024-015",
-            "organization_name": "Delta Green Initiative",
+            "owner_username": "user_shg",
+            "organization_name": "Pichavaram Women's SHG",
             "community_name": "Killai Youth Brigade",
             "site_name": "Recent Nursery Outplant 1",
             "claimed_planting_date": "2024-11-15",
@@ -352,7 +355,8 @@ def _build_claim_specs() -> list[dict[str, Any]]:
         # --- 4 DISPUTED claims (2 genuinely intersecting pairs from different organizations) ---
         {
             "claim_code": "CLM-2024-021",
-            "organization_name": "Coromandel Blue Carbon",
+            "owner_username": "user_shg",
+            "organization_name": "Pichavaram Women's SHG",
             "community_name": "Killai South Panchayat",
             "site_name": "Shared Creek Parcel West",
             "claimed_planting_date": "2021-04-15",
@@ -494,6 +498,7 @@ def seed_database(db_path: Path = DB_PATH) -> dict[str, Any]:
                 spec["cloud_cover_pct"],
                 spec["observation_count"],
                 spec["community_notes"],
+                spec.get("owner_username"),
             )
         )
 
@@ -511,9 +516,10 @@ def seed_database(db_path: Path = DB_PATH) -> dict[str, Any]:
             INSERT INTO claims (
                 claim_code, organization_name, community_name, site_name, region,
                 claimed_planting_date, area_hectares, geometry_geojson,
-                gmw_pre_restoration_cover_pct, cloud_cover_pct, observation_count, community_notes
+                gmw_pre_restoration_cover_pct, cloud_cover_pct, observation_count,
+                community_notes, owner_username
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             claims_to_insert,
         )

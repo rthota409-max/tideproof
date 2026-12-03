@@ -11,6 +11,7 @@ export interface GeoJsonPolygon {
 
 export interface ClaimSummary {
   claim_id: string;
+  owner_username?: string | null;
   project_name: string;
   proponent: string;
   region: string;

@@ -2,12 +2,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import maplibregl from "maplibre-gl";
 import { Layers, AlertCircle } from "lucide-react";
 import { fetchClaims, fetchGmwLayer } from "../api/client";
-import type { ClaimSummary, GmwFeatureCollection, Verdict } from "../types/tideproof";
+import type { AuthUser, ClaimSummary, GmwFeatureCollection, Verdict } from "../types/tideproof";
 import { VERDICT_STYLES } from "../components/VerdictPill";
 import { ClaimInspectorDrawer } from "../components/ClaimInspectorDrawer";
 
 interface IntelligenceMapPageProps {
   onOpenVerification: (claimId: string) => void;
+  user: AuthUser;
 }
 
 const VERDICT_FILTERS: Array<{ value: "ALL" | Verdict; label: string }> = [
@@ -44,7 +45,8 @@ const LIGHT_BASEMAP_STYLE: maplibregl.StyleSpecification = {
   ],
 };
 
-export function IntelligenceMapPage({ onOpenVerification }: IntelligenceMapPageProps) {
+export function IntelligenceMapPage({ onOpenVerification, user }: IntelligenceMapPageProps) {
+  const isCommunity = user.role === "community_user";
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
 
@@ -125,20 +127,28 @@ export function IntelligenceMapPage({ onOpenVerification }: IntelligenceMapPageP
   const claimsGeoJson = useMemo(
     () => ({
       type: "FeatureCollection" as const,
-      features: filteredClaims.map((c) => ({
-        type: "Feature" as const,
-        properties: {
-          claim_id: c.claim_id,
-          verdict: c.verdict,
-          has_overlap: c.overlap_ids.length > 0,
-          is_selected: selectedClaim?.claim_id === c.claim_id,
-          fill_color: VERDICT_STYLES[c.verdict].mapFill,
-          stroke_color: VERDICT_STYLES[c.verdict].mapStroke,
-        },
-        geometry: c.geometry,
-      })),
+      features: filteredClaims.map((c) => {
+        const isMine =
+          !isCommunity ||
+          c.owner_username === user.username ||
+          c.proponent === user.organization;
+        return {
+          type: "Feature" as const,
+          properties: {
+            claim_id: c.claim_id,
+            verdict: c.verdict,
+            has_overlap: c.overlap_ids.length > 0,
+            is_selected: selectedClaim?.claim_id === c.claim_id,
+            is_mine: isMine,
+            fill_color: isMine ? VERDICT_STYLES[c.verdict].mapFill : "#CBD5E1",
+            fill_opacity: isMine ? 0.30 : 0.08,
+            stroke_color: isMine ? VERDICT_STYLES[c.verdict].mapStroke : "#94A3B8",
+          },
+          geometry: c.geometry,
+        };
+      }),
     }),
-    [filteredClaims, selectedClaim]
+    [filteredClaims, selectedClaim, isCommunity, user.username, user.organization]
   );
 
   // Initialize MapLibre GL JS
@@ -232,7 +242,7 @@ export function IntelligenceMapPage({ onOpenVerification }: IntelligenceMapPageP
         source: "claims",
         paint: {
           "fill-color": ["get", "fill_color"],
-          "fill-opacity": 0.28,
+          "fill-opacity": ["get", "fill_opacity"],
         },
       });
       map.addLayer({

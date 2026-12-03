@@ -87,22 +87,24 @@ export function ClaimVerificationPage({
   const [survivalNotes, setSurvivalNotes] = useState<string>("");
   const [submittingAction, setSubmittingAction] = useState<boolean>(false);
   const [actionToast, setActionToast] = useState<{ message: string; hash: string } | null>(null);
+  const [pendingOnlyFilter, setPendingOnlyFilter] = useState<boolean>(false);
 
   const canSubmitEvidence = userRole === "community_user" || userRole === "verifier_buyer";
   const isAuditor = userRole === "verifier_buyer";
+  const isCommunity = userRole === "community_user";
 
   const detailCacheRef = useRef<Record<string, ClaimDetail>>({});
   const chartSectionRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
-    fetchClaims(undefined, controller.signal)
+    fetchClaims(isCommunity ? { mine_only: true } : undefined, controller.signal)
       .then((res) => setClaimsList(res.claims))
       .catch((err) => {
         if (err instanceof Error && err.name === "AbortError") return;
       });
     return () => controller.abort();
-  }, []);
+  }, [isCommunity]);
 
   useEffect(() => {
     const cached = detailCacheRef.current[selectedClaimId];
@@ -211,6 +213,105 @@ export function ClaimVerificationPage({
   const deltaClaim = stats.delta_claim ?? stats.post_planting_ndvi_delta;
   const deltaControls = stats.delta_controls_mean ?? 0;
 
+  const selectableClaims = (claimsList.length > 0 ? claimsList : [detail]).filter((c) =>
+    pendingOnlyFilter ? (c.pending_uploads_count ?? 0) > 0 : true
+  );
+
+  // Simplified, jargon-free view for Community User
+  if (isCommunity) {
+    return (
+      <div className="max-w-5xl mx-auto px-6 py-6 space-y-6">
+        <section className="bg-white border border-[#E2E8F0] rounded-lg p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <label
+                htmlFor="community-claim-selector"
+                className="text-xs font-medium text-[#64748B] uppercase tracking-wider"
+              >
+                My Plot
+              </label>
+              <select
+                id="community-claim-selector"
+                value={selectedClaimId}
+                onChange={(e) => onSelectClaim(e.target.value)}
+                className="px-3 py-1.5 rounded-md border border-[#CBD5E1] bg-white text-sm font-medium text-[#0F172A] focus:outline-none focus:border-[#0F766E] cursor-pointer"
+              >
+                {(claimsList.length > 0 ? claimsList : [detail]).map((c) => (
+                  <option key={c.claim_id} value={c.claim_id}>
+                    {c.claim_id} — {c.project_name}
+                  </option>
+                ))}
+              </select>
+              <VerdictPill verdict={detail.verdict} />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-3 border-t border-[#E2E8F0] text-xs">
+            <div>
+              <span className="text-[#64748B] block">Community / Organization</span>
+              <span className="font-medium text-[#0F172A] mt-0.5 block">
+                {detail.community_name ?? detail.proponent}
+              </span>
+            </div>
+            <div>
+              <span className="text-[#64748B] block">Registered Area</span>
+              <span className="font-semibold text-[#0F172A] tabular-nums mt-0.5 block">
+                {detail.claimed_area_ha.toFixed(2)} ha
+              </span>
+            </div>
+            <div>
+              <span className="text-[#64748B] block">Claimed Planting Date</span>
+              <span className="font-semibold text-[#0F172A] tabular-nums mt-0.5 block">
+                {detail.claimed_planting_date ?? detail.planting_year}
+              </span>
+            </div>
+          </div>
+
+          <p className="text-sm text-[#475569] pt-3 border-t border-[#E2E8F0] leading-relaxed">
+            {detail.verdict_explanation.summary}
+          </p>
+        </section>
+
+        {detail.verdict === "NOT YET VERIFIABLE" && (
+          <section className="bg-[#FFFBEB] border border-[#FDE68A] rounded-lg p-5 space-y-2.5">
+            <h3 className="text-sm font-semibold text-[#92400E]">
+              What Would Make This Verifiable? ({detail.community_name ?? detail.proponent})
+            </h3>
+            <ul className="space-y-1.5 text-xs text-[#92400E] list-disc pl-4 leading-relaxed">
+              {suff.temporal_coverage < 0.6 && (
+                <li>
+                  Wait until plot reaches 14+ months post-planting so young mangrove canopies emerge above tidal water.
+                </li>
+              )}
+              {suff.cloud_free_observation_ratio < 0.6 && (
+                <li>
+                  Wait for clearer seasonal skies so satellites can capture cloud-free passes.
+                </li>
+              )}
+              {suff.spatial_boundary_clarity < 0.6 && (
+                <li>
+                  Plot is smaller than 0.4 ha — upload geotagged ground photos or a boundary walk below to help the auditor verify it.
+                </li>
+              )}
+              {suff.control_twin_match_quality < 0.6 && (
+                <li>
+                  Attach additional field photos and notebook tallies below to support verification.
+                </li>
+              )}
+            </ul>
+          </section>
+        )}
+
+        <EvidenceUploadsCard
+          claimId={detail.claim_id}
+          userRole={userRole}
+          allowUpload={true}
+          onLedgerUpdated={onLedgerUpdated}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-7xl mx-auto px-6 py-6 space-y-6">
       {/* Top Selector & Metadata Bar — clean non-overlapping flex/grid */}
@@ -229,12 +330,22 @@ export function ClaimVerificationPage({
               onChange={(e) => onSelectClaim(e.target.value)}
               className="px-3 py-1.5 rounded-md border border-[#CBD5E1] bg-white text-sm font-medium text-[#0F172A] focus:outline-none focus:border-[#0F766E] cursor-pointer max-w-full sm:max-w-md"
             >
-              {(claimsList.length > 0 ? claimsList : [detail]).map((c) => (
+              {(selectableClaims.length > 0 ? selectableClaims : [detail]).map((c) => (
                 <option key={c.claim_id} value={c.claim_id}>
                   {c.claim_id} — {c.project_name}
+                  {(c.pending_uploads_count ?? 0) > 0 ? ` [${c.pending_uploads_count} pending]` : ""}
                 </option>
               ))}
             </select>
+            <label className="inline-flex items-center gap-1.5 text-xs text-[#475569] cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={pendingOnlyFilter}
+                onChange={(e) => setPendingOnlyFilter(e.target.checked)}
+                className="accent-[#0F766E] w-3.5 h-3.5 cursor-pointer"
+              />
+              <span>Pending Evidence Only</span>
+            </label>
             <div className="flex items-center gap-1.5 shrink-0">
               <VerdictPill verdict={detail.verdict} />
               <DataOriginTag kind="Inferred" />

@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 from shapely.geometry import Polygon, mapping, shape
 
 from backend.database import get_connection
-from backend.services.auth import require_roles
+from backend.services.auth import get_optional_user, require_roles
 from backend.services.evaluator import (
     get_cached_claim_detail,
     get_cached_claims,
@@ -25,6 +25,7 @@ router = APIRouter(prefix="/api/claims", tags=["claims"])
 
 _SUMMARY_FIELDS = (
     "claim_id",
+    "owner_username",
     "project_name",
     "proponent",
     "region",
@@ -74,12 +75,20 @@ def list_claims(
     verdict: str | None = Query(default=None),
     min_priority: float | None = Query(default=None, ge=0.0, le=100.0),
     has_overlap: bool | None = Query(default=None),
+    mine_only: bool = Query(default=False),
+    user: dict[str, Any] | None = Depends(get_optional_user),
 ) -> dict[str, Any]:
-    """Return all restoration claims with verdicts, sufficiency, overlaps, and GeoJSON."""
+    """Return restoration claims; when mine_only=true for a community_user, return only their own."""
     evaluated = get_cached_claims()
 
     filtered = []
     for item in evaluated:
+        if mine_only and user is not None and user.get("role") == "community_user":
+            if (
+                item.get("owner_username") != user["username"]
+                and item.get("proponent") != user["organization"]
+            ):
+                continue
         if verdict is not None and item["verdict"] != verdict:
             continue
         if min_priority is not None and item["priority_score"] < min_priority:
@@ -145,9 +154,10 @@ def create_claim(
             INSERT INTO claims (
                 claim_code, organization_name, community_name, site_name, region,
                 claimed_planting_date, area_hectares, geometry_geojson,
-                gmw_pre_restoration_cover_pct, cloud_cover_pct, observation_count, community_notes
+                gmw_pre_restoration_cover_pct, cloud_cover_pct, observation_count,
+                community_notes, owner_username
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 claim_code,
@@ -162,6 +172,7 @@ def create_claim(
                 16.0,
                 28,
                 payload.community_notes.strip(),
+                user["username"],
             ),
         )
         new_id = int(cur.lastrowid)

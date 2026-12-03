@@ -209,6 +209,11 @@ export function App() {
 
         {/* Minimal Top-Right Account Menu */}
         <div className="flex items-center gap-2 shrink-0">
+          {!isCommunity && (
+            <span className="hidden xl:inline-block text-[11px] text-[#64748B] bg-[#F8FAFC] border border-[#E2E8F0] px-2.5 py-1 rounded-md whitespace-nowrap">
+              Verifier / Buyer Workspace — Full Regional Portfolio
+            </span>
+          )}
           <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-[#F8FAFC] border border-[#E2E8F0] text-xs">
             <User className="w-3.5 h-3.5 text-[#0F766E]" />
             <span className="font-medium text-[#0F172A] whitespace-nowrap">
@@ -241,7 +246,10 @@ export function App() {
         )}
 
         {activeTab === "map" && (
-          <IntelligenceMapPage onOpenVerification={handleOpenVerification} />
+          <IntelligenceMapPage
+            onOpenVerification={handleOpenVerification}
+            user={authUser}
+          />
         )}
 
         {activeTab === "verification" && (

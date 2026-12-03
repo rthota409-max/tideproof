@@ -10,10 +10,16 @@ interface AuditIntelligencePageProps {
   onLedgerUpdated: () => void;
 }
 
-type QueueFilter = "ALL_PRIORITY" | "DISPUTED" | "NOT YET VERIFIABLE" | "CONTRADICTED";
+type QueueFilter =
+  | "ALL_PRIORITY"
+  | "PENDING_EVIDENCE"
+  | "DISPUTED"
+  | "NOT YET VERIFIABLE"
+  | "CONTRADICTED";
 
 const QUEUE_FILTERS: Array<{ value: QueueFilter; label: string }> = [
   { value: "ALL_PRIORITY", label: "All Priority Queue" },
+  { value: "PENDING_EVIDENCE", label: "New Submissions & Pending Evidence" },
   { value: "DISPUTED", label: "Disputed" },
   { value: "NOT YET VERIFIABLE", label: "Not Yet Verifiable" },
   { value: "CONTRADICTED", label: "Contradicted" },
@@ -53,7 +59,7 @@ export function AuditIntelligencePage({
     setLoading(true);
 
     const verdicts: Verdict[] =
-      queueFilter === "ALL_PRIORITY"
+      queueFilter === "ALL_PRIORITY" || queueFilter === "PENDING_EVIDENCE"
         ? ["CONTRADICTED", "DISPUTED", "NOT YET VERIFIABLE", "CONSISTENT"]
         : [queueFilter];
 
@@ -101,6 +107,16 @@ export function AuditIntelligencePage({
     if (!data) return 0;
     return data.ranked_claims.filter((c) => c.verdict === "DISPUTED").length;
   }, [data]);
+
+  const displayedRankedClaims = useMemo(() => {
+    const list = data?.ranked_claims ?? [];
+    if (queueFilter === "PENDING_EVIDENCE") {
+      return [...list].sort(
+        (a, b) => (b.pending_uploads_count ?? 0) - (a.pending_uploads_count ?? 0)
+      );
+    }
+    return list;
+  }, [data, queueFilter]);
 
   const summary = data?.verification_value_summary;
 
@@ -325,7 +341,7 @@ export function AuditIntelligencePage({
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E2E8F0] text-sm">
-              {(data?.ranked_claims ?? []).map((item) => {
+              {displayedRankedClaims.map((item) => {
                 const isExpanded = expandedId === item.claim_id;
                 const detail = detailCache[item.claim_id];
                 const suffPct = Math.round(item.evidence_sufficiency_score * 100);

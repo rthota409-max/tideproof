@@ -159,6 +159,7 @@ def evaluate_all_claims(db_path: Path | None = None) -> list[dict[str, Any]]:
         evaluated.append(
             {
                 "claim_id": code,
+                "owner_username": claim.get("owner_username"),
                 "project_name": claim["site_name"],
                 "proponent": claim["organization_name"],
                 "community_name": claim["community_name"],
