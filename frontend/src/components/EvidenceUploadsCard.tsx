@@ -65,6 +65,7 @@ export function EvidenceUploadsCard({
   onLedgerUpdated,
 }: EvidenceUploadsCardProps) {
   const isVerifier = userRole === "verifier_buyer";
+  const canUpload = allowUpload && userRole === "community_user";
 
   const [uploads, setUploads] = useState<ClaimUpload[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -206,8 +207,8 @@ export function EvidenceUploadsCard({
         </div>
       )}
 
-      {/* Drag-and-Drop Upload Form */}
-      {allowUpload && (
+      {/* Drag-and-Drop Upload Form (Community User only) */}
+      {canUpload && (
         <form
           onSubmit={handleUploadSubmit}
           className="p-4 rounded-md bg-[#F8FAFC] border border-[#E2E8F0] space-y-3"
@@ -333,7 +334,9 @@ export function EvidenceUploadsCard({
         <p className="text-xs text-[#64748B]">Loading uploaded evidence files...</p>
       ) : uploads.length === 0 ? (
         <p className="text-xs text-[#64748B]">
-          No evidence files uploaded yet for {claimId}.
+          {isVerifier
+            ? "No community documents uploaded yet. Only Community Users can submit field files."
+            : `No evidence files uploaded yet for ${claimId}.`}
         </p>
       ) : (
         <div className="divide-y divide-[#E2E8F0] border border-[#E2E8F0] rounded-md">

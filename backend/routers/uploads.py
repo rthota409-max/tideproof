@@ -14,7 +14,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from backend.database import get_connection
-from backend.services.auth import require_roles
+from backend.services.auth import get_current_user, require_roles
 from backend.services.evaluator import get_cached_claim_detail, warm_cache
 from backend.services.ledger import append_ledger_block
 
@@ -76,9 +76,14 @@ async def upload_claim_evidence(
     notes: str = Form(...),
     gps_lat: float | None = Form(default=None),
     gps_lon: float | None = Form(default=None),
-    user: dict[str, Any] = Depends(require_roles(["community_user", "verifier_buyer"])),
+    user: dict[str, Any] = Depends(get_current_user),
 ) -> dict[str, Any]:
     """Save uploaded file to backend/uploads/, compute SHA-256, and sign audit ledger block."""
+    if user.get("role") != "community_user":
+        raise HTTPException(
+            status_code=403,
+            detail="Document uploads are restricted to Community Users. Verifiers/Buyers can only inspect and review submitted evidence.",
+        )
     if get_cached_claim_detail(claim_id) is None:
         raise HTTPException(status_code=404, detail=f"Claim '{claim_id}' not found")
 

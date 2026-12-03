@@ -93,6 +93,20 @@ def test_file_upload_sha256_serving_and_review_rbac() -> None:
     assert served.status_code == 200
     assert served.content == sample_bytes
 
+    # Verifier / Buyer gets 403 when attempting to upload documents
+    up_ver = client.post(
+        "/api/claims/CLM-2024-015/uploads",
+        files={"file": ("verifier_attempt.csv", io.BytesIO(sample_bytes), "text/csv")},
+        data={
+            "category": "village_notebook",
+            "capture_date": "2025-02-15",
+            "notes": "Verifier upload attempt",
+        },
+        headers=ver_headers,
+    )
+    assert up_ver.status_code == 403
+    assert "Document uploads are restricted to Community Users" in up_ver.json()["detail"]
+
     # Community user gets 403 on verifier-only endpoints
     r_rev_comm = client.post(
         f"/api/uploads/{upload_id}/review",
@@ -166,6 +180,22 @@ def test_community_user_submits_new_claim_and_mine_only_scoping() -> None:
     mine_after = client.get("/api/claims?mine_only=true", headers=comm_headers)
     assert mine_after.status_code == 200
     assert any(c["claim_id"] == new_code for c in mine_after.json()["claims"])
+
+    # Verifier / Buyer gets 403 when attempting to create a new claim
+    ver_create = client.post(
+        "/api/claims",
+        json={
+            "site_name": "Verifier Unauthorized Plot",
+            "community_name": "NA",
+            "organization_name": "BlueCarbon Due-Diligence",
+            "claimed_planting_date": "2024-12-01",
+            "area_hectares": 4.0,
+            "sapling_count": 5000,
+            "community_notes": "Should be rejected.",
+        },
+        headers=ver_headers,
+    )
+    assert ver_create.status_code == 403
 
     # Ledger verifies cleanly after CLAIM_REGISTERED block
     verify_resp = client.post("/api/ledger/verify", json={})

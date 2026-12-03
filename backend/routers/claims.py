@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 from shapely.geometry import Polygon, mapping, shape
 
 from backend.database import get_connection
-from backend.services.auth import get_optional_user, require_roles
+from backend.services.auth import get_current_user, get_optional_user, require_roles
 from backend.services.evaluator import (
     get_cached_claim_detail,
     get_cached_claims,
@@ -109,7 +109,7 @@ def list_claims(
 @router.post("", status_code=status.HTTP_201_CREATED)
 def create_claim(
     payload: CreateClaimRequest,
-    user: dict[str, Any] = Depends(require_roles(["community_user", "verifier_buyer"])),
+    user: dict[str, Any] = Depends(require_roles(["community_user"])),
 ) -> dict[str, Any]:
     """Register a new mangrove restoration claim, compute GMW/overlaps, and sign ledger block."""
     if payload.geometry_geojson is not None:
@@ -244,9 +244,14 @@ def get_claim_detail(claim_id: str) -> dict[str, Any]:
 def submit_community_evidence(
     claim_id: str,
     payload: CommunityEvidenceRequest,
-    user: dict[str, Any] = Depends(require_roles(["community_user", "verifier_buyer"])),
+    user: dict[str, Any] = Depends(get_current_user),
 ) -> dict[str, Any]:
     """Persist community field evidence & append a signed block to audit_ledger."""
+    if user.get("role") != "community_user":
+        raise HTTPException(
+            status_code=403,
+            detail="Document uploads are restricted to Community Users. Verifiers/Buyers can only inspect and review submitted evidence.",
+        )
     existing = get_cached_claim_detail(claim_id)
     if existing is None:
         raise HTTPException(status_code=404, detail=f"Claim '{claim_id}' not found")
