@@ -12,8 +12,8 @@ interface CommunitySubmissionsPageProps {
 }
 
 const COASTAL_ZONE_PRESETS = [
-  { label: "Killai Creek Fringe", lat: "11.4385", lon: "79.7745" },
-  { label: "Central Island Mudflat", lat: "11.4305", lon: "79.7870" },
+  { label: "Killai West Mudflat", lat: "11.4295", lon: "79.7765" },
+  { label: "Central Mangrove Fringe", lat: "11.4215", lon: "79.7845" },
   { label: "Pichavaram South Fringe", lat: "11.4145", lon: "79.7825" },
 ];
 
@@ -33,8 +33,8 @@ export function CommunitySubmissionsPage({
   const [plantingDate, setPlantingDate] = useState<string>("2024-11-20");
   const [areaHa, setAreaHa] = useState<string>("8.5");
   const [saplingCount, setSaplingCount] = useState<string>("14000");
-  const [centerLat, setCenterLat] = useState<string>("11.4295");
-  const [centerLon, setCenterLon] = useState<string>("79.7865");
+  const [centerLat, setCenterLat] = useState<string>("11.4215");
+  const [centerLon, setCenterLon] = useState<string>("79.7845");
   const [drawnGeometry, setDrawnGeometry] = useState<Record<string, unknown> | null>(null);
   const [boundaryFile, setBoundaryFile] = useState<File | null>(null);
   const [initialProofFile, setInitialProofFile] = useState<File | null>(null);
@@ -409,6 +409,9 @@ export function CommunitySubmissionsPage({
                     className="w-full px-3 py-1.5 rounded border border-[#CBD5E1] tabular-nums"
                     required
                   />
+                  <p className="text-[10px] text-[#64748B] mt-1">
+                    Plots planted &lt; 14 months ago automatically receive Not Yet Verifiable (optical age limit).
+                  </p>
                 </div>
                 <div>
                   <label className="block font-medium text-[#475569] mb-1">Area (hectares)</label>
