@@ -1,4 +1,4 @@
-"""SQLite database configuration and connection helpers for TideProof."""
+"""SQLite database configuration, schema initialization, and connection helpers for TideProof."""
 
 import os
 import sqlite3
@@ -6,9 +6,88 @@ from pathlib import Path
 
 DB_PATH = Path(os.getenv("TIDEPROOF_DB_PATH", Path(__file__).resolve().parent / "tideproof.db"))
 
+SCHEMA_SQL = """
+PRAGMA foreign_keys = ON;
 
-def get_connection() -> sqlite3.Connection:
-    """Return a SQLite connection with row factory enabled."""
-    conn = sqlite3.connect(DB_PATH)
+CREATE TABLE IF NOT EXISTS claims (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    claim_code TEXT UNIQUE NOT NULL,
+    organization_name TEXT NOT NULL,
+    community_name TEXT NOT NULL,
+    site_name TEXT NOT NULL,
+    region TEXT NOT NULL,
+    claimed_planting_date TEXT NOT NULL,
+    area_hectares REAL NOT NULL,
+    geometry_geojson TEXT NOT NULL,
+    gmw_pre_restoration_cover_pct REAL NOT NULL,
+    cloud_cover_pct REAL NOT NULL,
+    observation_count INTEGER NOT NULL,
+    community_notes TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS time_series (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    claim_id INTEGER NOT NULL,
+    date TEXT NOT NULL,
+    plot_type TEXT NOT NULL CHECK (plot_type IN ('claim', 'control_pool')),
+    control_id TEXT,
+    ndvi REAL NOT NULL,
+    mndwi REAL NOT NULL,
+    valid_pixel_ratio REAL NOT NULL DEFAULT 0.90,
+    FOREIGN KEY (claim_id) REFERENCES claims(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS gmw_baseline (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    gmw_id TEXT UNIQUE NOT NULL,
+    baseline_year INTEGER NOT NULL,
+    area_ha REAL NOT NULL,
+    geometry_geojson TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_claims_code ON claims(claim_code);
+CREATE INDEX IF NOT EXISTS idx_ts_claim_plot_date ON time_series(claim_id, plot_type, date);
+CREATE INDEX IF NOT EXISTS idx_ts_control_id ON time_series(control_id);
+"""
+
+
+def get_connection(db_path: Path | None = None) -> sqlite3.Connection:
+    """Return a SQLite connection with row factory and foreign keys enabled."""
+    target_path = db_path or DB_PATH
+    conn = sqlite3.connect(target_path)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON;")
     return conn
+
+
+def init_db(db_path: Path | None = None, reset: bool = False) -> Path:
+    """Initialize the TideProof SQLite database schema.
+
+    Args:
+        db_path: Optional override path for the SQLite file.
+        reset: If True, drops existing tables before recreating them.
+
+    Returns:
+        The resolved Path to the initialized SQLite database.
+    """
+    target_path = Path(db_path) if db_path else DB_PATH
+    target_path.parent.mkdir(parents=True, exist_ok=True)
+
+    with get_connection(target_path) as conn:
+        if reset:
+            conn.executescript(
+                """
+                DROP TABLE IF EXISTS time_series;
+                DROP TABLE IF EXISTS claims;
+                DROP TABLE IF EXISTS gmw_baseline;
+                """
+            )
+        conn.executescript(SCHEMA_SQL)
+        conn.commit()
+
+    return target_path
+
+
+if __name__ == "__main__":
+    initialized_path = init_db()
+    print(f"Initialized TideProof SQLite database at {initialized_path}")
