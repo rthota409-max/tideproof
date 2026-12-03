@@ -223,8 +223,8 @@ export function IntelligenceMapPage({ onOpenVerification, user }: IntelligenceMa
         type: "fill",
         source: "gmw-baseline",
         paint: {
-          "fill-color": "#0F766E",
-          "fill-opacity": 0.12,
+          "fill-color": "#64748B",
+          "fill-opacity": 0.1,
         },
       });
       map.addLayer({
@@ -232,8 +232,8 @@ export function IntelligenceMapPage({ onOpenVerification, user }: IntelligenceMa
         type: "line",
         source: "gmw-baseline",
         paint: {
-          "line-color": "#0F766E",
-          "line-width": 1,
+          "line-color": "#475569",
+          "line-width": 1.25,
           "line-dasharray": [3, 2],
         },
       });
@@ -476,6 +476,16 @@ export function IntelligenceMapPage({ onOpenVerification, user }: IntelligenceMa
             </span>
           )
         )}
+        <span className="inline-flex items-center gap-1.5">
+          <span
+            className="w-2.5 h-2.5 rounded-xs border border-dashed"
+            style={{
+              backgroundColor: "rgba(100, 116, 139, 0.10)",
+              borderColor: "#475569",
+            }}
+          />
+          <span>2020 GMW Forest</span>
+        </span>
         <span className="text-[#CBD5E1]">|</span>
         <span className="tabular-nums font-medium text-[#0F172A]">
           {totalAreaHa.toFixed(1)} ha visible
