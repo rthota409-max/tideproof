@@ -10,6 +10,7 @@ from backend.routers.auth import router as auth_router
 from backend.routers.claims import router as claims_router
 from backend.routers.layers import router as layers_router
 from backend.routers.ledger import router as ledger_router
+from backend.routers.uploads import router as uploads_router
 from backend.routers.validation import router as validation_router
 from backend.services.evaluator import warm_cache
 from backend.services.validation import get_cached_validation_summary
@@ -41,6 +42,7 @@ app.add_middleware(
 
 app.include_router(auth_router)
 app.include_router(claims_router)
+app.include_router(uploads_router)
 app.include_router(layers_router)
 app.include_router(audit_router)
 app.include_router(ledger_router)

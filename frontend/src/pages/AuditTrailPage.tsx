@@ -30,7 +30,7 @@ function truncateHash(h: string): string {
 }
 
 export function AuditTrailPage({ userRole, ledgerVersion }: AuditTrailPageProps) {
-  const isAuditor = userRole === "field_auditor";
+  const isAuditor = userRole === "verifier_buyer";
   const [ledger, setLedger] = useState<LedgerResponse | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [busyAction, setBusyAction] = useState<string | null>(null);
@@ -145,7 +145,7 @@ export function AuditTrailPage({ userRole, ledgerVersion }: AuditTrailPageProps)
           <button
             type="button"
             disabled={busyAction !== null || !isAuditor}
-            title={isAuditor ? "Simulate unauthorized edit" : "Restricted to Field Auditor role"}
+            title={isAuditor ? "Simulate unauthorized edit" : "Restricted to Verifier / Buyer role"}
             onClick={() => handleAction("tamper", () => simulateLedgerTamper(3))}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[#FFF1F2] hover:bg-[#FFE4E6] border border-[#FECDD3] text-[#9F1239] text-xs font-medium transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
           >
@@ -155,7 +155,7 @@ export function AuditTrailPage({ userRole, ledgerVersion }: AuditTrailPageProps)
           <button
             type="button"
             disabled={busyAction !== null || !isAuditor}
-            title={isAuditor ? "Restore valid hash chain" : "Restricted to Field Auditor role"}
+            title={isAuditor ? "Restore valid hash chain" : "Restricted to Verifier / Buyer role"}
             onClick={() => handleAction("reset", resetLedger)}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-white hover:bg-[#F1F5F9] border border-[#CBD5E1] text-[#0F172A] text-xs font-medium transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
           >

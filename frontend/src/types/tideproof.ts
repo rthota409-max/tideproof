@@ -22,6 +22,8 @@ export interface ClaimSummary {
   priority_score: number;
   centroid: [number, number];
   geometry: GeoJsonPolygon;
+  pending_uploads_count?: number;
+  total_uploads_count?: number;
 }
 
 export interface ClaimsListResponse {
@@ -153,7 +155,49 @@ export interface ClaimWorkflowState {
   last_inspection_survival_pct: number | null;
 }
 
-export type UserRole = "community_lead" | "field_auditor" | "carbon_buyer";
+export type UserRole = "community_user" | "verifier_buyer";
+
+export type UploadCategory =
+  | "field_photo"
+  | "village_notebook"
+  | "forest_dept_record"
+  | "consultant_sheet"
+  | "boundary_geojson";
+
+export type UploadReviewStatus = "pending_review" | "verified" | "needs_clarification";
+
+export interface ClaimUpload {
+  id: number;
+  claim_id: string;
+  uploaded_by_user_id: number;
+  uploaded_by_name: string;
+  category: UploadCategory;
+  filename: string;
+  stored_path: string;
+  mime_type: string;
+  file_size_bytes: number;
+  file_sha256: string;
+  capture_date: string;
+  gps_lat: number | null;
+  gps_lon: number | null;
+  notes: string;
+  review_status: UploadReviewStatus;
+  reviewer_note: string | null;
+  created_at: string;
+}
+
+export interface CreateClaimPayload {
+  site_name: string;
+  community_name: string;
+  organization_name: string;
+  claimed_planting_date: string;
+  area_hectares: number;
+  sapling_count: number;
+  community_notes: string;
+  geometry_geojson?: Record<string, unknown> | null;
+  center_lat?: number | null;
+  center_lon?: number | null;
+}
 
 export interface AuthUser {
   id: number;
@@ -306,6 +350,7 @@ export interface RankedAuditClaim {
   claimed_area_ha: number;
   overlap_ids: string[];
   primary_audit_reason: string;
+  pending_uploads_count?: number;
 }
 
 export interface VerificationValueSummary {

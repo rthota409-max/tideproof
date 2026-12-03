@@ -4,9 +4,13 @@ import type {
   AuthUser,
   ClaimDetail,
   ClaimsListResponse,
+  ClaimUpload,
+  CreateClaimPayload,
   GmwFeatureCollection,
   LedgerResponse,
   LoginResponse,
+  UploadReviewStatus,
+  UserRole,
   ValidationResponse,
   Verdict,
   WriteActionResponse,
@@ -64,8 +68,81 @@ export async function loginUser(username: string, password: string): Promise<Log
   return res;
 }
 
+export async function registerUser(payload: {
+  username: string;
+  password: string;
+  display_name: string;
+  organization: string;
+  role: UserRole;
+}): Promise<LoginResponse> {
+  const res = await requestJson<LoginResponse>("/api/auth/register", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+  setStoredToken(res.access_token);
+  return res;
+}
+
 export async function fetchCurrentUser(): Promise<{ user: AuthUser }> {
   return requestJson<{ user: AuthUser }>("/api/auth/me");
+}
+
+export function createClaim(
+  payload: CreateClaimPayload
+): Promise<{ status: string; claim: ClaimDetail; ledger_block: WriteActionResponse["ledger_block"] }> {
+  return requestJson("/api/claims", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function fetchClaimUploads(
+  claimId: string,
+  signal?: AbortSignal
+): Promise<{ claim_id: string; total: number; uploads: ClaimUpload[] }> {
+  return requestJson(`/api/claims/${encodeURIComponent(claimId)}/uploads`, { signal });
+}
+
+export function getUploadFileUrl(uploadId: number): string {
+  return `${API_BASE}/api/uploads/${uploadId}/file`;
+}
+
+export async function uploadClaimFile(
+  claimId: string,
+  formData: FormData
+): Promise<{ status: string; upload: ClaimUpload; ledger_block: WriteActionResponse["ledger_block"] }> {
+  const token = getStoredToken();
+  const res = await fetch(`${API_BASE}/api/claims/${encodeURIComponent(claimId)}/uploads`, {
+    method: "POST",
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    body: formData,
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    let msg = text || res.statusText;
+    try {
+      const parsed = JSON.parse(text) as { detail?: string };
+      if (parsed.detail) msg = parsed.detail;
+    } catch {
+      // keep raw
+    }
+    throw new Error(`API ${res.status}: ${msg}`);
+  }
+  return (await res.json()) as {
+    status: string;
+    upload: ClaimUpload;
+    ledger_block: WriteActionResponse["ledger_block"];
+  };
+}
+
+export function reviewUpload(
+  uploadId: number,
+  payload: { review_status: Exclude<UploadReviewStatus, "pending_review">; reviewer_note: string }
+): Promise<{ status: string; upload: ClaimUpload; ledger_block: WriteActionResponse["ledger_block"] }> {
+  return requestJson(`/api/uploads/${uploadId}/review`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
 }
 
 export function fetchClaims(

@@ -8,9 +8,12 @@ Generates:
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
+import struct
 import sys
+import zlib
 from pathlib import Path
 from typing import Any
 
@@ -636,11 +639,10 @@ def seed_database(db_path: Path = DB_PATH) -> dict[str, Any]:
             ledger_rows,
         )
 
-        # Seed 3 synthetic demo RBAC accounts
+        # Seed 2 clean offline RBAC accounts (community_user & verifier_buyer)
         demo_users = [
-            ("shg_lead", "Meera K.", "Pichavaram Women's SHG", "community_lead", hash_password("tideproof123"), "2025-01-01T08:00:00Z"),
-            ("auditor", "R. Nair", "Independent Mangrove Auditor", "field_auditor", hash_password("tideproof123"), "2025-01-01T08:00:00Z"),
-            ("buyer", "A. Sharma", "BlueCarbon Due-Diligence", "carbon_buyer", hash_password("tideproof123"), "2025-01-01T08:00:00Z"),
+            ("user_shg", "Meera K.", "Pichavaram Women's SHG", "community_user", hash_password("tideproof123"), "2025-01-01T08:00:00Z"),
+            ("verifier", "R. Nair", "Independent Mangrove Auditor", "verifier_buyer", hash_password("tideproof123"), "2025-01-01T08:00:00Z"),
         ]
         conn.executemany(
             """
@@ -648,6 +650,166 @@ def seed_database(db_path: Path = DB_PATH) -> dict[str, Any]:
             VALUES (?, ?, ?, ?, ?, ?)
             """,
             demo_users,
+        )
+
+        # Seed 5 realistic offline sample uploaded records inside backend/uploads/
+        uploads_dir = ROOT_DIR / "backend" / "uploads"
+        uploads_dir.mkdir(parents=True, exist_ok=True)
+
+        def _make_sample_png(width: int, height: int, rgb_top: tuple[int, int, int], rgb_bot: tuple[int, int, int]) -> bytes:
+            def _chunk(tag: bytes, data: bytes) -> bytes:
+                return struct.pack("!I", len(data)) + tag + data + struct.pack("!I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+
+            raw_rows = bytearray()
+            for y in range(height):
+                raw_rows.append(0)
+                t = y / max(1, height - 1)
+                r = int(rgb_top[0] * (1 - t) + rgb_bot[0] * t)
+                g = int(rgb_top[1] * (1 - t) + rgb_bot[1] * t)
+                b = int(rgb_top[2] * (1 - t) + rgb_bot[2] * t)
+                for x in range(width):
+                    # Draw subtle canal stripe
+                    if abs(x - int(width * (0.3 + 0.4 * t))) < 6:
+                        raw_rows.extend((14, 116, 144))
+                    else:
+                        raw_rows.extend((r, g, b))
+            ihdr = struct.pack("!IIBBBBB", width, height, 8, 2, 0, 0, 0)
+            idat = zlib.compress(bytes(raw_rows), 9)
+            return b"\x89PNG\r\n\x1a\n" + _chunk(b"IHDR", ihdr) + _chunk(b"IDAT", idat) + _chunk(b"IEND", b"")
+
+        sample_files = [
+            (
+                "CLM-2024-001",
+                "field_photo",
+                "killai_canal_rhizophora_01.png",
+                "image/png",
+                _make_sample_png(240, 150, (209, 250, 229), (6, 95, 70)),
+                "2024-08-14",
+                11.4425,
+                79.7720,
+                "Geotagged canal-bank photo showing 3-year Rhizophora prop roots.",
+                "verified",
+                "Verified against GPS coordinates and 2024 canopy greening.",
+            ),
+            (
+                "CLM-2024-015",
+                "field_photo",
+                "nursery_outplant_nov2024.png",
+                "image/png",
+                _make_sample_png(240, 150, (254, 243, 199), (15, 118, 110)),
+                "2025-01-19",
+                11.4135,
+                79.7910,
+                "Young sapling rows planted Nov 2024; below 10m Sentinel-2 detection.",
+                "pending_review",
+                None,
+            ),
+            (
+                "CLM-2024-017",
+                "field_photo",
+                "pocket_strip_alpha_stakes.png",
+                "image/png",
+                _make_sample_png(240, 150, (224, 242, 254), (17, 94, 89)),
+                "2024-11-03",
+                11.4135,
+                79.8025,
+                "Narrow 0.20 ha canal-edge strip with bamboo boundary stakes.",
+                "pending_review",
+                None,
+            ),
+            (
+                "CLM-2024-002",
+                "village_notebook",
+                "vellar_shg_planting_log_2020.csv",
+                "text/csv",
+                b"date,species,saplings_planted,survival_check_pct,recorded_by\n2020-01-20,Avicennia marina,14891,78,Meera K.\n2022-06-15,Avicennia marina,14891,74,Meera K.\n",
+                "2020-01-20",
+                11.4445,
+                79.7785,
+                "Digitized Village Notebook tally for Vellar Channel Fringe B.",
+                "verified",
+                "Matches Forest Dept nursery issue voucher.",
+            ),
+            (
+                "CLM-2024-021",
+                "boundary_geojson",
+                "shared_creek_west_survey.geojson",
+                "application/geo+json",
+                json.dumps(
+                    {
+                        "type": "FeatureCollection",
+                        "features": [
+                            {
+                                "type": "Feature",
+                                "properties": {"claim_id": "CLM-2024-021", "surveyor": "Panchayat"},
+                                "geometry": json.loads(
+                                    conn.execute(
+                                        "SELECT geometry_geojson FROM claims WHERE claim_code = 'CLM-2024-021'"
+                                    ).fetchone()[0]
+                                ),
+                            }
+                        ],
+                    },
+                    indent=2,
+                ).encode("utf-8"),
+                "2021-04-15",
+                11.4255,
+                79.7705,
+                "Handheld GPS boundary survey submitted for dispute adjudication.",
+                "pending_review",
+                None,
+            ),
+        ]
+
+        upload_rows: list[tuple[Any, ...]] = []
+        for (
+            claim_code,
+            category,
+            filename,
+            mime_type,
+            content_bytes,
+            cap_date,
+            lat,
+            lon,
+            notes,
+            rev_status,
+            rev_note,
+        ) in sample_files:
+            stored_name = f"seed_{claim_code}_{filename}"
+            target_file = uploads_dir / stored_name
+            target_file.write_bytes(content_bytes)
+            sha256_hex = hashlib.sha256(content_bytes).hexdigest()
+            upload_rows.append(
+                (
+                    claim_code,
+                    1,
+                    "Meera K.",
+                    category,
+                    filename,
+                    stored_name,
+                    mime_type,
+                    len(content_bytes),
+                    sha256_hex,
+                    cap_date,
+                    lat,
+                    lon,
+                    notes,
+                    rev_status,
+                    rev_note,
+                    "2025-02-01T10:00:00Z",
+                )
+            )
+
+        conn.executemany(
+            """
+            INSERT INTO claim_uploads (
+                claim_id, uploaded_by_user_id, uploaded_by_name, category, filename,
+                stored_path, mime_type, file_size_bytes, file_sha256, capture_date,
+                gps_lat, gps_lon, notes, review_status, reviewer_note, created_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            upload_rows,
         )
         conn.commit()
 

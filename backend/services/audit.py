@@ -115,6 +115,7 @@ def prioritize_audits(
             "claimed_area_ha": c["claimed_area_ha"],
             "overlap_ids": c["overlap_ids"],
             "primary_audit_reason": c["primary_audit_reason"],
+            "pending_uploads_count": c.get("pending_uploads_count", 0),
         }
         for idx, c in enumerate(selected)
     ]

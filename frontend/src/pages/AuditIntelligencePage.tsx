@@ -24,7 +24,7 @@ export function AuditIntelligencePage({
   userRole,
   onLedgerUpdated,
 }: AuditIntelligencePageProps) {
-  const isAuditor = userRole === "field_auditor";
+  const isAuditor = userRole === "verifier_buyer";
   const [inspectTargetId, setInspectTargetId] = useState<string | null>(null);
   const [inspectSurvival, setInspectSurvival] = useState<number>(74);
   const [inspectNotes, setInspectNotes] = useState<string>("");
@@ -347,7 +347,14 @@ export function AuditIntelligencePage({
                         </span>
                       </td>
                       <td className="py-3.5 px-4">
-                        <div className="font-medium text-[#0F172A]">{item.project_name}</div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-medium text-[#0F172A]">{item.project_name}</span>
+                          {(item.pending_uploads_count ?? 0) > 0 && (
+                            <span className="px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-[#FFFBEB] border border-[#FDE68A] text-[#92400E] whitespace-nowrap">
+                              {item.pending_uploads_count} pending evidence
+                            </span>
+                          )}
+                        </div>
                         <div className="text-xs text-[#64748B] font-mono-code mt-0.5">
                           {item.claim_id} · {item.region}
                         </div>

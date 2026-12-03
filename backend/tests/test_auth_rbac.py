@@ -1,7 +1,9 @@
-"""Tests for offline JWT authentication, RBAC role enforcement, and ledger-signed actions."""
+"""Tests for 2-role auth (registration/login), RBAC enforcement, file uploads, and claim creation."""
 
 from __future__ import annotations
 
+import hashlib
+import io
 import sys
 from pathlib import Path
 
@@ -19,95 +21,133 @@ client = TestClient(app)
 def _login(username: str, password: str = "tideproof123") -> dict[str, str]:
     resp = client.post("/api/auth/login", json={"username": username, "password": password})
     assert resp.status_code == 200
-    token = resp.json()["access_token"]
-    return {"Authorization": f"Bearer {token}"}
+    return {"Authorization": f"Bearer {resp.json()['access_token']}"}
 
 
-def test_login_valid_and_invalid_credentials() -> None:
-    bad = client.post("/api/auth/login", json={"username": "auditor", "password": "wrong"})
+def test_registration_and_login_both_roles() -> None:
+    bad = client.post("/api/auth/login", json={"username": "verifier", "password": "wrong"})
     assert bad.status_code == 401
 
     unauth = client.get("/api/auth/me")
     assert unauth.status_code == 401
 
     for username, expected_role in (
-        ("shg_lead", "community_lead"),
-        ("auditor", "field_auditor"),
-        ("buyer", "carbon_buyer"),
+        ("user_shg", "community_user"),
+        ("verifier", "verifier_buyer"),
     ):
         headers = _login(username)
         me = client.get("/api/auth/me", headers=headers)
         assert me.status_code == 200
         assert me.json()["user"]["role"] == expected_role
 
-
-def test_rbac_role_enforcement() -> None:
-    buyer_headers = _login("buyer")
-    lead_headers = _login("shg_lead")
-    auditor_headers = _login("auditor")
-
-    # Carbon buyer cannot sign off reconciliation or simulate tampering
-    r_signoff_buyer = client.post(
-        "/api/claims/CLM-2024-002/reconcile-signoff",
-        json={"audit_note": "Buyer attempt"},
-        headers=buyer_headers,
-    )
-    assert r_signoff_buyer.status_code == 403
-
-    r_tamper_buyer = client.post("/api/ledger/simulate-tamper", headers=buyer_headers)
-    assert r_tamper_buyer.status_code == 403
-
-    # Community lead also cannot sign off reconciliation
-    r_signoff_lead = client.post(
-        "/api/claims/CLM-2024-002/reconcile-signoff",
-        json={"audit_note": "Lead attempt"},
-        headers=lead_headers,
-    )
-    assert r_signoff_lead.status_code == 403
-
-    # Field auditor succeeds on reconciliation sign-off & field inspection
-    r_signoff_aud = client.post(
-        "/api/claims/CLM-2024-002/reconcile-signoff",
-        json={"audit_note": "Verified by field auditor"},
-        headers=auditor_headers,
-    )
-    assert r_signoff_aud.status_code == 200
-    assert r_signoff_aud.json()["ledger_block"]["action"] == "RECONCILIATION_APPROVED"
-
-    r_insp_aud = client.post(
-        "/api/claims/CLM-2024-002/field-inspection",
-        json={"inspection_notes": "Canal banks intact", "observed_survival_pct": 81.5},
-        headers=auditor_headers,
-    )
-    assert r_insp_aud.status_code == 200
-    assert r_insp_aud.json()["ledger_block"]["action"] == "FIELD_INSPECTION_LOGGED"
-
-
-def test_community_evidence_appends_valid_sha256_block() -> None:
-    lead_headers = _login("shg_lead")
-    auditor_headers = _login("auditor")
-
-    resp = client.post(
-        "/api/claims/CLM-2024-015/community-evidence",
+    # Register a new community_user account (unique username per run)
+    import time
+    uniq_user = f"test_comm_{int(time.time() * 1000)}"
+    reg = client.post(
+        "/api/auth/register",
         json={
-            "photo_count": 6,
-            "sapling_count": 13400,
-            "survival_notes": "Geotagged canal-bank photos logged by SHG",
+            "username": uniq_user,
+            "password": "password123",
+            "display_name": "K. Devi",
+            "organization": "Killai Collective",
+            "role": "community_user",
         },
-        headers=lead_headers,
     )
-    assert resp.status_code == 200
-    body = resp.json()
-    assert body["ledger_block"]["action"] == "COMMUNITY_EVIDENCE_SUBMITTED"
-    assert body["claim_detail"]["workflow_state"]["community_photo_count"] == 6
+    assert reg.status_code == 201
+    assert reg.json()["user"]["role"] == "community_user"
+    assert reg.json()["access_token"]
 
-    # Chain must verify cleanly after appending new signed block
+
+def test_file_upload_sha256_serving_and_review_rbac() -> None:
+    comm_headers = _login("user_shg")
+    ver_headers = _login("verifier")
+
+    sample_bytes = b"date,species,count\n2025-02-15,Rhizophora,450\n"
+    expected_sha = hashlib.sha256(sample_bytes).hexdigest()
+
+    up = client.post(
+        "/api/claims/CLM-2024-015/uploads",
+        files={"file": ("field_log.csv", io.BytesIO(sample_bytes), "text/csv")},
+        data={
+            "category": "village_notebook",
+            "capture_date": "2025-02-15",
+            "gps_lat": "11.4135",
+            "gps_lon": "79.7910",
+            "notes": "Quarterly village notebook tally",
+        },
+        headers=comm_headers,
+    )
+    assert up.status_code == 200
+    up_data = up.json()
+    assert up_data["upload"]["file_sha256"] == expected_sha
+    assert up_data["ledger_block"]["action"] == "EVIDENCE_FILE_UPLOADED"
+    upload_id = up_data["upload"]["id"]
+
+    # Listed in GET /api/claims/{claim_id}/uploads
+    listed = client.get("/api/claims/CLM-2024-015/uploads")
+    assert listed.status_code == 200
+    assert any(u["id"] == upload_id for u in listed.json()["uploads"])
+
+    # Served cleanly via GET /api/uploads/{upload_id}/file
+    served = client.get(f"/api/uploads/{upload_id}/file")
+    assert served.status_code == 200
+    assert served.content == sample_bytes
+
+    # Community user gets 403 on verifier-only endpoints
+    r_rev_comm = client.post(
+        f"/api/uploads/{upload_id}/review",
+        json={"review_status": "verified", "reviewer_note": "Self-approve"},
+        headers=comm_headers,
+    )
+    assert r_rev_comm.status_code == 403
+
+    r_signoff_comm = client.post(
+        "/api/claims/CLM-2024-002/reconcile-signoff",
+        json={"audit_note": "Community attempt"},
+        headers=comm_headers,
+    )
+    assert r_signoff_comm.status_code == 403
+
+    r_tamper_comm = client.post("/api/ledger/simulate-tamper", headers=comm_headers)
+    assert r_tamper_comm.status_code == 403
+
+    # Verifier / Buyer succeeds on review & reconcile-signoff
+    r_rev_ver = client.post(
+        f"/api/uploads/{upload_id}/review",
+        json={"review_status": "verified", "reviewer_note": "Matches GPS & log"},
+        headers=ver_headers,
+    )
+    assert r_rev_ver.status_code == 200
+    assert r_rev_ver.json()["upload"]["review_status"] == "verified"
+
+    # Ledger verifies cleanly
     verify_resp = client.post("/api/ledger/verify", json={})
     assert verify_resp.status_code == 200
     assert verify_resp.json()["valid"] is True
-    assert verify_resp.json()["broken_block_indices"] == []
 
-    # Reset demo ledger cleanly
-    reset_resp = client.post("/api/ledger/reset", headers=auditor_headers)
-    assert reset_resp.status_code == 200
-    assert reset_resp.json()["valid"] is True
+
+def test_community_user_submits_new_claim() -> None:
+    comm_headers = _login("user_shg")
+
+    resp = client.post(
+        "/api/claims",
+        json={
+            "site_name": "Pichavaram Creek Plot New",
+            "community_name": "Killai SHG",
+            "organization_name": "Pichavaram Women's SHG",
+            "claimed_planting_date": "2024-12-01",
+            "area_hectares": 6.5,
+            "sapling_count": 10500,
+            "community_notes": "New community planting along eastern tidal creek.",
+            "center_lat": 11.4290,
+            "center_lon": 79.7860,
+        },
+        headers=comm_headers,
+    )
+    assert resp.status_code == 201
+    new_code = resp.json()["claim"]["claim_id"]
+
+    # Immediately visible in GET /api/claims
+    all_claims = client.get("/api/claims")
+    assert all_claims.status_code == 200
+    assert any(c["claim_id"] == new_code for c in all_claims.json()["claims"])

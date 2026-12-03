@@ -97,6 +97,19 @@ def evaluate_all_claims(db_path: Path | None = None) -> list[dict[str, Any]]:
         gmw_rows = [dict(r) for r in conn.execute("SELECT * FROM gmw_baseline ORDER BY id").fetchall()]
         src_all = [dict(r) for r in conn.execute("SELECT * FROM source_records ORDER BY claim_id, id").fetchall()]
         wf_all = [dict(r) for r in conn.execute("SELECT * FROM claim_workflow_state").fetchall()]
+        up_counts = [
+            dict(r)
+            for r in conn.execute(
+                """
+                SELECT
+                    claim_id,
+                    COUNT(*) AS total_uploads,
+                    SUM(CASE WHEN review_status = 'pending_review' THEN 1 ELSE 0 END) AS pending_uploads
+                FROM claim_uploads
+                GROUP BY claim_id
+                """
+            ).fetchall()
+        ]
 
     ts_by_claim: dict[int, list[dict[str, Any]]] = defaultdict(list)
     for row in ts_all:
@@ -108,6 +121,13 @@ def evaluate_all_claims(db_path: Path | None = None) -> list[dict[str, Any]]:
 
     wf_by_code: dict[str, dict[str, Any]] = {
         str(row["claim_code"]): row for row in wf_all
+    }
+    uploads_by_code: dict[str, dict[str, int]] = {
+        str(row["claim_id"]): {
+            "total_uploads": int(row["total_uploads"]),
+            "pending_uploads": int(row["pending_uploads"] or 0),
+        }
+        for row in up_counts
     }
 
     overlap_map = detect_overlaps(claim_rows)
@@ -181,6 +201,8 @@ def evaluate_all_claims(db_path: Path | None = None) -> list[dict[str, Any]]:
                 "disturbance_recovery": disturbance,
                 "data_origin": stac_sample["data_origin"] if stac_sample else "synthetic_demo",
                 "stac_metadata": stac_sample,
+                "pending_uploads_count": uploads_by_code.get(code, {}).get("pending_uploads", 0),
+                "total_uploads_count": uploads_by_code.get(code, {}).get("total_uploads", 0),
                 "workflow_state": wf_by_code.get(
                     code,
                     {

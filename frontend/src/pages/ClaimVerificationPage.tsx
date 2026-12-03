@@ -30,6 +30,7 @@ import {
 } from "../api/client";
 import type { ClaimDetail, ClaimSummary, UserRole } from "../types/tideproof";
 import { VerdictPill } from "../components/VerdictPill";
+import { EvidenceUploadsCard } from "../components/EvidenceUploadsCard";
 import { exportClaimDossierPdf } from "../utils/exportDossierPdf";
 
 interface ClaimVerificationPageProps {
@@ -87,8 +88,8 @@ export function ClaimVerificationPage({
   const [submittingAction, setSubmittingAction] = useState<boolean>(false);
   const [actionToast, setActionToast] = useState<{ message: string; hash: string } | null>(null);
 
-  const canSubmitEvidence = userRole === "community_lead" || userRole === "field_auditor";
-  const isAuditor = userRole === "field_auditor";
+  const canSubmitEvidence = userRole === "community_user" || userRole === "verifier_buyer";
+  const isAuditor = userRole === "verifier_buyer";
 
   const detailCacheRef = useRef<Record<string, ClaimDetail>>({});
   const chartSectionRef = useRef<HTMLElement | null>(null);
@@ -892,7 +893,7 @@ export function ClaimVerificationPage({
                   <button
                     type="button"
                     disabled
-                    title="Restricted to Field Auditor role"
+                    title="Restricted to Verifier / Buyer role"
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#F1F5F9] border border-[#E2E8F0] text-[#94A3B8] text-xs font-medium cursor-not-allowed"
                   >
                     <ClipboardCheck className="w-3.5 h-3.5" />
@@ -902,6 +903,14 @@ export function ClaimVerificationPage({
               </div>
             </section>
           )}
+
+          {/* Community Uploaded Evidence & Files (with Verifier Review Controls) */}
+          <EvidenceUploadsCard
+            claimId={detail.claim_id}
+            userRole={userRole}
+            allowUpload={true}
+            onLedgerUpdated={onLedgerUpdated}
+          />
         </div>
 
         {/* Side Column */}

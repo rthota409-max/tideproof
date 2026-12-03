@@ -20,6 +20,15 @@ Run both the FastAPI backend and Vite frontend together (100% offline using the 
 
 ---
 
+## Offline Seeded Accounts
+
+- **Community User:** `user_shg` / `tideproof123` (`Meera K. · Pichavaram Women's SHG`)
+- **Verifier / Buyer:** `verifier` / `tideproof123` (`R. Nair · Independent Mangrove Auditor`)
+
+New accounts can also be created directly from the **Create Account** tab on the login screen.
+
+---
+
 ## Architecture Overview
 
 ```text

@@ -37,9 +37,9 @@ def post_verify_ledger(payload: VerifyLedgerRequest | None = None) -> dict[str, 
 @router.post("/simulate-tamper")
 def post_simulate_tamper(
     payload: TamperRequest | None = None,
-    _user: dict[str, Any] = Depends(require_roles(["field_auditor"])),
+    _user: dict[str, Any] = Depends(require_roles(["verifier_buyer"])),
 ) -> dict[str, Any]:
-    """Modify one historical payload directly in SQLite without re-signing (Field Auditor only)."""
+    """Modify one historical payload directly in SQLite without re-signing (Verifier / Buyer only)."""
     try:
         idx = payload.block_index if payload else None
         return simulate_tamper(block_index=idx)
@@ -49,7 +49,7 @@ def post_simulate_tamper(
 
 @router.post("/reset")
 def post_reset_ledger(
-    _user: dict[str, Any] = Depends(require_roles(["field_auditor"])),
+    _user: dict[str, Any] = Depends(require_roles(["verifier_buyer"])),
 ) -> dict[str, Any]:
-    """Restore the clean, valid SHA-256 hash chain (Field Auditor only)."""
+    """Restore the clean, valid SHA-256 hash chain (Verifier / Buyer only)."""
     return reset_ledger()

@@ -73,8 +73,28 @@ CREATE TABLE IF NOT EXISTS users (
     username TEXT UNIQUE NOT NULL,
     display_name TEXT NOT NULL,
     organization TEXT NOT NULL,
-    role TEXT NOT NULL CHECK (role IN ('community_lead', 'field_auditor', 'carbon_buyer')),
+    role TEXT NOT NULL CHECK (role IN ('community_user', 'verifier_buyer')),
     password_hash TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS claim_uploads (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    claim_id TEXT NOT NULL,
+    uploaded_by_user_id INTEGER NOT NULL,
+    uploaded_by_name TEXT NOT NULL,
+    category TEXT NOT NULL CHECK (category IN ('field_photo', 'village_notebook', 'forest_dept_record', 'consultant_sheet', 'boundary_geojson')),
+    filename TEXT NOT NULL,
+    stored_path TEXT NOT NULL,
+    mime_type TEXT NOT NULL,
+    file_size_bytes INTEGER NOT NULL,
+    file_sha256 TEXT NOT NULL,
+    capture_date TEXT NOT NULL,
+    gps_lat REAL,
+    gps_lon REAL,
+    notes TEXT NOT NULL,
+    review_status TEXT NOT NULL DEFAULT 'pending_review' CHECK (review_status IN ('pending_review', 'verified', 'needs_clarification')),
+    reviewer_note TEXT,
     created_at TEXT NOT NULL
 );
 
@@ -100,6 +120,7 @@ CREATE INDEX IF NOT EXISTS idx_ts_control_id ON time_series(control_id);
 CREATE INDEX IF NOT EXISTS idx_sources_claim ON source_records(claim_id);
 CREATE INDEX IF NOT EXISTS idx_ledger_block ON audit_ledger(block_index);
 CREATE INDEX IF NOT EXISTS idx_users_username ON users(username);
+CREATE INDEX IF NOT EXISTS idx_uploads_claim ON claim_uploads(claim_id);
 """
 
 
@@ -121,6 +142,7 @@ def init_db(db_path: Path | None = None, reset: bool = False) -> Path:
         if reset:
             conn.executescript(
                 """
+                DROP TABLE IF EXISTS claim_uploads;
                 DROP TABLE IF EXISTS claim_workflow_state;
                 DROP TABLE IF EXISTS users;
                 DROP TABLE IF EXISTS audit_ledger;

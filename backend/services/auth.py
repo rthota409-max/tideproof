@@ -9,6 +9,7 @@ import json
 import os
 import secrets
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
@@ -106,6 +107,57 @@ def decode_access_token(token: str) -> dict[str, Any]:
             detail="Invalid or expired authentication token",
             headers={"WWW-Authenticate": "Bearer"},
         ) from exc
+
+
+VALID_ROLES = ("community_user", "verifier_buyer")
+
+
+def register_user(
+    username: str,
+    password: str,
+    display_name: str,
+    organization: str,
+    role: str,
+    db_path: Path | None = None,
+) -> dict[str, Any]:
+    """Register a new local user account with salted PBKDF2-HMAC-SHA256 password."""
+    clean_username = username.strip()
+    if role not in VALID_ROLES:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"Role must be one of {VALID_ROLES}",
+        )
+    now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    pw_hash = hash_password(password)
+
+    with get_connection(db_path) as conn:
+        existing = conn.execute(
+            "SELECT id FROM users WHERE username = ?",
+            (clean_username,),
+        ).fetchone()
+        if existing is not None:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"Username '{clean_username}' is already taken.",
+            )
+        cur = conn.execute(
+            """
+            INSERT INTO users (username, display_name, organization, role, password_hash, created_at)
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (clean_username, display_name.strip(), organization.strip(), role, pw_hash, now_iso),
+        )
+        conn.commit()
+        user_id = int(cur.lastrowid)
+
+    return {
+        "id": user_id,
+        "username": clean_username,
+        "display_name": display_name.strip(),
+        "organization": organization.strip(),
+        "role": role,
+        "created_at": now_iso,
+    }
 
 
 def authenticate_user(

@@ -26,11 +26,16 @@ export function ClaimInspectorDrawer({
       {/* Header */}
       <div className="px-5 py-4 border-b border-[#E2E8F0] flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="flex items-center gap-2 mb-1.5">
+          <div className="flex flex-wrap items-center gap-2 mb-1.5">
             <span className="font-mono-code text-xs text-[#64748B] tabular-nums">
               {claim.claim_id}
             </span>
             <VerdictPill verdict={claim.verdict} />
+            {(claim.pending_uploads_count ?? 0) > 0 && (
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#FFFBEB] border border-[#FDE68A] text-[#92400E]">
+                {claim.pending_uploads_count} Pending Evidence
+              </span>
+            )}
           </div>
           <h2 className="text-base font-semibold text-[#0F172A] leading-snug truncate">
             {claim.project_name}
