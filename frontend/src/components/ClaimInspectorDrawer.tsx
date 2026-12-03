@@ -21,22 +21,22 @@ export function ClaimInspectorDrawer({
   return (
     <aside
       aria-label="Claim Inspector"
-      className="absolute top-4 right-4 bottom-4 w-96 max-w-[calc(100vw-2rem)] bg-white border border-[#E2E8F0] rounded-lg flex flex-col z-20 overflow-hidden"
+      className="absolute top-4 right-4 bottom-4 w-96 max-w-[calc(100vw-2rem)] bg-white/95 backdrop-blur-md border border-[#DDE3EA] rounded-2xl shadow-lg flex flex-col z-20 overflow-hidden"
     >
       {/* Header */}
-      <div className="px-5 py-4 border-b border-[#E2E8F0] flex items-start justify-between gap-3">
+      <div className="px-5 py-4 border-b border-[#DDE3EA] flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2 mb-1.5">
-            <span className="font-mono-code text-xs text-[#64748B] tabular-nums">
+            <span className="font-mono-code text-xs text-[#5F6368] tabular-nums">
               {claim.claim_id}
             </span>
             <VerdictPill verdict={claim.verdict} />
             {claim.data_origin === "real_sentinel2" ? (
-              <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-[#F0FDFA] border border-[#99F6E4] text-[#0F766E]">
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#E8F0FE] border border-[#D3E3FD] text-[#1A73E8]">
                 Real Sentinel-2 L2A
               </span>
             ) : (
-              <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-[#F8FAFC] border border-[#E2E8F0] text-[#64748B]">
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#F0F4F9] border border-[#DDE3EA] text-[#5F6368]">
                 Synthetic / Demo
               </span>
             )}
@@ -132,10 +132,10 @@ export function ClaimInspectorDrawer({
               {sufficiencyPct}%
             </span>
           </div>
-          <div className="h-2 w-full rounded-full bg-[#E2E8F0] overflow-hidden">
+          <div className="h-2 w-full rounded-full bg-[#DDE3EA] overflow-hidden">
             <div
               className={`h-full rounded-full transition-all ${
-                isSufficient ? "bg-[#0F766E]" : "bg-[#D97706]"
+                isSufficient ? "bg-[#1A73E8]" : "bg-[#B06000]"
               }`}
               style={{ width: `${sufficiencyPct}%` }}
             />
@@ -158,11 +158,11 @@ export function ClaimInspectorDrawer({
       </div>
 
       {/* Footer CTA */}
-      <div className="px-5 py-3.5 border-t border-[#E2E8F0] bg-[#F8FAFC]">
+      <div className="px-5 py-3.5 border-t border-[#DDE3EA] bg-[#F0F4F9]/60">
         <button
           type="button"
           onClick={() => onOpenVerification(claim.claim_id)}
-          className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-md bg-[#0F766E] hover:bg-[#115E59] text-white text-sm font-medium transition-colors cursor-pointer"
+          className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-[#1A73E8] hover:bg-[#1557B0] text-white text-sm font-medium transition-colors cursor-pointer shadow-xs"
         >
           <span>Open Full Verification</span>
           <ArrowRight className="w-4 h-4" />

@@ -199,7 +199,7 @@ export function MapAreaPicker({
         type: "line",
         source: "existing-plots",
         paint: {
-          "line-color": "#64748B",
+          "line-color": "#5F6368",
           "line-width": 1,
         },
       });
@@ -214,7 +214,7 @@ export function MapAreaPicker({
         source: "picker-preview",
         filter: ["==", ["geometry-type"], "Polygon"],
         paint: {
-          "fill-color": "#0F766E",
+          "fill-color": "#1A73E8",
           "fill-opacity": 0.28,
         },
       });
@@ -224,7 +224,7 @@ export function MapAreaPicker({
         source: "picker-preview",
         filter: ["in", ["geometry-type"], ["literal", ["Polygon", "LineString"]]],
         paint: {
-          "line-color": "#0F766E",
+          "line-color": "#1A73E8",
           "line-width": 2.2,
         },
       });
@@ -237,7 +237,7 @@ export function MapAreaPicker({
           "circle-radius": 4.5,
           "circle-color": "#FFFFFF",
           "circle-stroke-width": 2,
-          "circle-stroke-color": "#0F766E",
+          "circle-stroke-color": "#1A73E8",
         },
       });
     });
@@ -286,8 +286,8 @@ export function MapAreaPicker({
             }}
             className={`inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-medium cursor-pointer transition-colors ${
               mode === "center"
-                ? "bg-[#0F766E] text-white"
-                : "text-[#475569] hover:text-[#0F172A]"
+                ? "bg-[#1A73E8] text-white"
+                : "text-[#5F6368] hover:text-[#1F1F1F]"
             }`}
           >
             <MousePointerClick className="w-3 h-3" />
@@ -298,8 +298,8 @@ export function MapAreaPicker({
             onClick={() => setMode("draw")}
             className={`inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-medium cursor-pointer transition-colors ${
               mode === "draw"
-                ? "bg-[#0F766E] text-white"
-                : "text-[#475569] hover:text-[#0F172A]"
+                ? "bg-[#1A73E8] text-white"
+                : "text-[#5F6368] hover:text-[#1F1F1F]"
             }`}
           >
             <Pentagon className="w-3 h-3" />
@@ -313,7 +313,7 @@ export function MapAreaPicker({
               type="button"
               disabled={vertices.length === 0}
               onClick={() => setVertices((prev) => prev.slice(0, -1))}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded border border-[#CBD5E1] bg-white text-[11px] text-[#334155] hover:bg-[#F8FAFC] disabled:opacity-40 cursor-pointer"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded border border-[#CBD5E1] bg-white text-[11px] text-[#334155] hover:bg-[#F0F4F9] disabled:opacity-40 cursor-pointer"
             >
               <Undo2 className="w-3 h-3" />
               <span>Undo</span>
@@ -325,7 +325,7 @@ export function MapAreaPicker({
                 setVertices([]);
                 onDrawnPolygonChange(null);
               }}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded border border-[#CBD5E1] bg-white text-[11px] text-[#334155] hover:bg-[#F8FAFC] disabled:opacity-40 cursor-pointer"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded border border-[#CBD5E1] bg-white text-[11px] text-[#334155] hover:bg-[#F0F4F9] disabled:opacity-40 cursor-pointer"
             >
               <RotateCcw className="w-3 h-3" />
               <span>Clear</span>
@@ -339,7 +339,7 @@ export function MapAreaPicker({
         className="w-full h-56 rounded-md border border-[#CBD5E1] overflow-hidden cursor-crosshair"
       />
 
-      <p className="text-[11px] text-[#64748B]">
+      <p className="text-[11px] text-[#5F6368]">
         {mode === "draw"
           ? vertices.length < 3
             ? `Click ${3 - vertices.length} more corner point(s) on the map to form your plot boundary (grey polygons show existing plots).`

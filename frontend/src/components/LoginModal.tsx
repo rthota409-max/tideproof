@@ -45,73 +45,84 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] grid grid-cols-1 lg:grid-cols-2">
-      {/* Left Panel: Editorial Brand Column */}
-      <div className="bg-[#F1F5F9] border-b lg:border-b-0 lg:border-r border-[#E2E8F0] px-8 py-12 lg:px-16 flex flex-col justify-between">
-        <div className="max-w-md space-y-8 my-auto">
-          <div className="flex items-center gap-2.5">
-            <span className="w-3 h-3 rounded-full bg-[#0F766E]" />
-            <span className="text-xl font-semibold tracking-tight text-[#0F172A]">
-              TideProof
+    <div className="min-h-screen bg-[radial-gradient(circle_at_12%_10%,#E8F0FE_0%,#F4F8FF_45%,#FFFFFF_100%)] grid grid-cols-1 lg:grid-cols-2">
+      {/* Left Panel: Google Workspace Editorial Brand Column */}
+      <div className="border-b lg:border-b-0 lg:border-r border-[#DDE3EA]/80 px-8 py-12 lg:px-16 flex flex-col justify-between">
+        <div className="max-w-md space-y-7 my-auto">
+          <div className="space-y-4">
+            <div className="flex items-center gap-2.5">
+              <span className="w-3 h-3 rounded-full bg-[#1A73E8]" />
+              <span className="text-xl font-semibold tracking-tight text-[#1F1F1F]">
+                TideProof
+              </span>
+            </div>
+            <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-[#E8F0FE] text-[#1A73E8]">
+              Mangrove Verification &amp; Audit Intelligence
             </span>
           </div>
 
           <div className="space-y-3">
-            <h1 className="text-2xl lg:text-3xl font-semibold tracking-tight text-[#0F172A] leading-snug">
-              Evidence-driven mangrove restoration verification &amp; audit intelligence
+            <h1 className="text-3xl lg:text-[34px] font-semibold tracking-tight text-[#1F1F1F] leading-[1.2]">
+              Evidence-driven mangrove restoration verification
             </h1>
-            <p className="text-sm text-[#475569] leading-relaxed">
+            <p className="text-sm text-[#5F6368] leading-relaxed">
               An offline-capable verification workspace built for coastal communities,
               independent auditors, and climate due-diligence teams.
             </p>
           </div>
 
-          <ul className="space-y-3.5 pt-2">
-            <li className="flex items-start gap-2.5 text-sm text-[#475569]">
-              <CheckCircle2 className="w-4 h-4 text-[#0F766E] shrink-0 mt-0.5" />
+          <ul className="space-y-4 pt-2">
+            <li className="flex items-start gap-3 text-sm text-[#5F6368]">
+              <span className="w-6 h-6 rounded-full bg-[#E8F0FE] text-[#1A73E8] inline-flex items-center justify-center shrink-0 mt-0.5">
+                <CheckCircle2 className="w-3.5 h-3.5" />
+              </span>
               <span>
-                <span className="font-medium text-[#0F172A]">Counterfactual NDVI:</span>{" "}
+                <span className="font-medium text-[#1F1F1F]">Counterfactual NDVI:</span>{" "}
                 Matches plots against unplanted coastal control twins using Difference-in-Differences.
               </span>
             </li>
-            <li className="flex items-start gap-2.5 text-sm text-[#475569]">
-              <CheckCircle2 className="w-4 h-4 text-[#0F766E] shrink-0 mt-0.5" />
+            <li className="flex items-start gap-3 text-sm text-[#5F6368]">
+              <span className="w-6 h-6 rounded-full bg-[#E8F0FE] text-[#1A73E8] inline-flex items-center justify-center shrink-0 mt-0.5">
+                <CheckCircle2 className="w-3.5 h-3.5" />
+              </span>
               <span>
-                <span className="font-medium text-[#0F172A]">Spatial Overlaps:</span>{" "}
+                <span className="font-medium text-[#1F1F1F]">Spatial Overlaps:</span>{" "}
                 Detects intersecting claim boundaries and pre-existing Global Mangrove Watch canopy.
               </span>
             </li>
-            <li className="flex items-start gap-2.5 text-sm text-[#475569]">
-              <CheckCircle2 className="w-4 h-4 text-[#0F766E] shrink-0 mt-0.5" />
+            <li className="flex items-start gap-3 text-sm text-[#5F6368]">
+              <span className="w-6 h-6 rounded-full bg-[#E8F0FE] text-[#1A73E8] inline-flex items-center justify-center shrink-0 mt-0.5">
+                <CheckCircle2 className="w-3.5 h-3.5" />
+              </span>
               <span>
-                <span className="font-medium text-[#0F172A]">Tamper-Evident Ledger:</span>{" "}
+                <span className="font-medium text-[#1F1F1F]">Tamper-Evident Ledger:</span>{" "}
                 Chains every submission, file checksum, and audit sign-off with SHA-256 hashes.
               </span>
             </li>
           </ul>
         </div>
 
-        <p className="text-xs text-[#64748B] pt-8">
+        <p className="text-xs text-[#5F6368] pt-8">
           Team EcoVoxels · Offline SQLite Verification Platform
         </p>
       </div>
 
-      {/* Right Panel: Clean Auth Card */}
+      {/* Right Panel: Clean Material 3 Auth Card */}
       <div className="flex items-center justify-center px-6 py-12">
-        <div className="w-full max-w-md bg-white border border-[#E2E8F0] rounded-lg p-7 space-y-6">
+        <div className="w-full max-w-md gm3-card rounded-3xl p-8 space-y-6">
           {/* 2-Option Segmented Role Selector */}
           <div className="space-y-2">
-            <span className="block text-[11px] font-medium text-[#64748B] uppercase tracking-wider">
+            <span className="block text-[11px] font-medium text-[#5F6368] uppercase tracking-wider">
               Select Portal Role
             </span>
-            <div className="grid grid-cols-2 gap-2 p-1 rounded-md bg-[#F1F5F9] border border-[#E2E8F0]">
+            <div className="grid grid-cols-2 gap-1.5 p-1 rounded-full bg-[#F0F4F9] border border-[#DDE3EA]">
               <button
                 type="button"
                 onClick={() => setRole("community_user")}
-                className={`py-2 px-3 rounded text-xs font-medium transition-colors cursor-pointer ${
+                className={`py-2 px-3 rounded-full text-xs font-medium transition-all cursor-pointer ${
                   role === "community_user"
-                    ? "bg-white text-[#0F766E] border border-[#E2E8F0]"
-                    : "text-[#475569] hover:text-[#0F172A]"
+                    ? "bg-[#E8F0FE] text-[#1A73E8] shadow-xs"
+                    : "text-[#5F6368] hover:text-[#1F1F1F]"
                 }`}
               >
                 Community User
@@ -119,16 +130,16 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
               <button
                 type="button"
                 onClick={() => setRole("verifier_buyer")}
-                className={`py-2 px-3 rounded text-xs font-medium transition-colors cursor-pointer ${
+                className={`py-2 px-3 rounded-full text-xs font-medium transition-all cursor-pointer ${
                   role === "verifier_buyer"
-                    ? "bg-white text-[#0F766E] border border-[#E2E8F0]"
-                    : "text-[#475569] hover:text-[#0F172A]"
+                    ? "bg-[#E8F0FE] text-[#1A73E8] shadow-xs"
+                    : "text-[#5F6368] hover:text-[#1F1F1F]"
                 }`}
               >
                 Verifier / Buyer
               </button>
             </div>
-            <p className="text-xs text-[#64748B]">
+            <p className="text-xs text-[#5F6368]">
               {role === "community_user"
                 ? "Submit restoration claims, field photos, and village records."
                 : "Audit claims, review uploaded evidence, verify ledger, and export dossiers."}
@@ -136,7 +147,7 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
           </div>
 
           {/* Sign In / Create Account Switch */}
-          <div className="flex items-center border-b border-[#E2E8F0]">
+          <div className="flex items-center border-b border-[#DDE3EA]">
             <button
               type="button"
               onClick={() => {
@@ -145,8 +156,8 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
               }}
               className={`pb-2.5 px-1 mr-6 text-sm font-medium border-b-2 transition-colors cursor-pointer ${
                 mode === "signin"
-                  ? "border-[#0F766E] text-[#0F172A]"
-                  : "border-transparent text-[#64748B] hover:text-[#0F172A]"
+                  ? "border-[#1A73E8] text-[#1A73E8]"
+                  : "border-transparent text-[#5F6368] hover:text-[#1F1F1F]"
               }`}
             >
               Sign In
@@ -159,8 +170,8 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
               }}
               className={`pb-2.5 px-1 text-sm font-medium border-b-2 transition-colors cursor-pointer ${
                 mode === "register"
-                  ? "border-[#0F766E] text-[#0F172A]"
-                  : "border-transparent text-[#64748B] hover:text-[#0F172A]"
+                  ? "border-[#1A73E8] text-[#1A73E8]"
+                  : "border-transparent text-[#5F6368] hover:text-[#1F1F1F]"
               }`}
             >
               Create Account
@@ -171,7 +182,7 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
             {mode === "register" && (
               <>
                 <div>
-                  <label htmlFor="auth-fullname" className="block text-xs font-medium text-[#475569] mb-1">
+                  <label htmlFor="auth-fullname" className="block text-xs font-medium text-[#5F6368] mb-1">
                     Full Name
                   </label>
                   <input
@@ -180,12 +191,12 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
                     value={displayName}
                     onChange={(e) => setDisplayName(e.target.value)}
                     placeholder="Enter your full name"
-                    className="w-full px-3 py-2 rounded-md border border-[#CBD5E1] text-sm text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20 focus:border-[#0F766E]"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#DDE3EA] bg-[#F0F4F9]/50 text-sm text-[#1F1F1F] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#1A73E8]/30 focus:border-[#1A73E8]"
                     required
                   />
                 </div>
                 <div>
-                  <label htmlFor="auth-org" className="block text-xs font-medium text-[#475569] mb-1">
+                  <label htmlFor="auth-org" className="block text-xs font-medium text-[#5F6368] mb-1">
                     Organization / Village
                   </label>
                   <input
@@ -194,7 +205,7 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
                     value={organization}
                     onChange={(e) => setOrganization(e.target.value)}
                     placeholder="e.g. Killai Restoration Collective"
-                    className="w-full px-3 py-2 rounded-md border border-[#CBD5E1] text-sm text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20 focus:border-[#0F766E]"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#DDE3EA] bg-[#F0F4F9]/50 text-sm text-[#1F1F1F] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#1A73E8]/30 focus:border-[#1A73E8]"
                     required
                   />
                 </div>
@@ -202,7 +213,7 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
             )}
 
             <div>
-              <label htmlFor="auth-username" className="block text-xs font-medium text-[#475569] mb-1">
+              <label htmlFor="auth-username" className="block text-xs font-medium text-[#5F6368] mb-1">
                 Username
               </label>
               <input
@@ -212,13 +223,13 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="Enter username"
                 autoComplete="username"
-                className="w-full px-3 py-2 rounded-md border border-[#CBD5E1] text-sm text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20 focus:border-[#0F766E]"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#DDE3EA] bg-[#F0F4F9]/50 text-sm text-[#1F1F1F] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#1A73E8]/30 focus:border-[#1A73E8]"
                 required
               />
             </div>
 
             <div>
-              <label htmlFor="auth-password" className="block text-xs font-medium text-[#475569] mb-1">
+              <label htmlFor="auth-password" className="block text-xs font-medium text-[#5F6368] mb-1">
                 Password
               </label>
               <input
@@ -228,13 +239,13 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter password"
                 autoComplete={mode === "signin" ? "current-password" : "new-password"}
-                className="w-full px-3 py-2 rounded-md border border-[#CBD5E1] text-sm text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20 focus:border-[#0F766E]"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#DDE3EA] bg-[#F0F4F9]/50 text-sm text-[#1F1F1F] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#1A73E8]/30 focus:border-[#1A73E8]"
                 required
               />
             </div>
 
             {error && (
-              <div className="p-2.5 rounded-md bg-[#FFF1F2] border border-[#FECDD3] text-xs text-[#9F1239]">
+              <div className="p-3 rounded-xl bg-[#FCE8E6] border border-[#FAD2CF] text-xs text-[#C5221F]">
                 {error}
               </div>
             )}
@@ -242,7 +253,7 @@ export function LoginModal({ onSuccess }: LoginModalProps) {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-2.5 px-4 rounded-md bg-[#0F766E] hover:bg-[#115E59] text-white text-sm font-medium transition-colors cursor-pointer disabled:opacity-50"
+              className="w-full py-2.5 px-4 rounded-full bg-[#1A73E8] hover:bg-[#1557B0] text-white text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 shadow-xs"
             >
               {loading
                 ? mode === "signin"

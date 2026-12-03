@@ -48,7 +48,7 @@ export function ValidationPage() {
   if (loading && !data) {
     return (
       <div className="max-w-7xl mx-auto px-6 py-8">
-        <div className="bg-white border border-[#E2E8F0] rounded-lg p-8 text-sm text-[#64748B]">
+        <div className="bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] p-8 text-sm text-[#5F6368]">
           Loading 160-case adversarial stress-test validation suite...
         </div>
       </div>
@@ -58,7 +58,7 @@ export function ValidationPage() {
   if (error || !data) {
     return (
       <div className="max-w-7xl mx-auto px-6 py-8">
-        <div className="bg-[#FFF1F2] border border-[#FECDD3] rounded-lg p-6 text-sm text-[#9F1239]">
+        <div className="bg-[#FCE8E6] border border-[#FAD2CF] rounded-lg p-6 text-sm text-[#C5221F]">
           {error ?? "Validation suite unavailable."}
         </div>
       </div>
@@ -70,12 +70,12 @@ export function ValidationPage() {
   return (
     <div className="max-w-7xl mx-auto px-6 py-6 space-y-6">
       {/* Header */}
-      <section className="bg-white border border-[#E2E8F0] rounded-lg p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <section className="bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-base font-semibold text-[#0F172A]">
+          <h1 className="text-base font-semibold text-[#1F1F1F]">
             Adversarial Stress Test &amp; Detector Validation
           </h1>
-          <p className="text-xs text-[#64748B] mt-1">
+          <p className="text-xs text-[#5F6368] mt-1">
             Evaluates TideProof&apos;s live Python engines against {data.total_cases} adversarial
             synthetic plots (noise, cloud gaps, slivers, partial canopy) and {data.tamper_tests}{" "}
             single-digit SHA-256 ledger edits.
@@ -85,7 +85,7 @@ export function ValidationPage() {
           type="button"
           disabled={running}
           onClick={handleRerun}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-[#0F766E] hover:bg-[#115E59] text-white text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 self-start"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-[#1A73E8] hover:bg-[#1557B0] text-white text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 self-start"
         >
           <Play className="w-3.5 h-3.5" />
           <span>{running ? "Running Suite..." : "Re-Run Validation Suite"}</span>
@@ -94,63 +94,63 @@ export function ValidationPage() {
 
       {/* KPI Strip with 95% Wilson CIs */}
       <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-        <div className="bg-white border border-[#E2E8F0] rounded-lg p-4">
-          <p className="text-[11px] font-medium text-[#64748B] uppercase tracking-wider">
+        <div className="bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] p-4">
+          <p className="text-[11px] font-medium text-[#5F6368] uppercase tracking-wider">
             Macro Precision
           </p>
-          <p className="text-2xl font-semibold text-[#0F172A] tabular-nums mt-1">
+          <p className="text-2xl font-semibold text-[#1F1F1F] tabular-nums mt-1">
             {(m.precision * 100).toFixed(1)}%
           </p>
-          <p className="text-[10px] text-[#64748B] tabular-nums mt-0.5">
+          <p className="text-[10px] text-[#5F6368] tabular-nums mt-0.5">
             {formatCi(m.precision_ci_95)}
           </p>
         </div>
-        <div className="bg-white border border-[#E2E8F0] rounded-lg p-4">
-          <p className="text-[11px] font-medium text-[#64748B] uppercase tracking-wider">
+        <div className="bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] p-4">
+          <p className="text-[11px] font-medium text-[#5F6368] uppercase tracking-wider">
             Macro Recall
           </p>
-          <p className="text-2xl font-semibold text-[#0F172A] tabular-nums mt-1">
+          <p className="text-2xl font-semibold text-[#1F1F1F] tabular-nums mt-1">
             {(m.recall * 100).toFixed(1)}%
           </p>
-          <p className="text-[10px] text-[#64748B] tabular-nums mt-0.5">
+          <p className="text-[10px] text-[#5F6368] tabular-nums mt-0.5">
             {formatCi(m.recall_ci_95)}
           </p>
         </div>
-        <div className="bg-white border border-[#E2E8F0] rounded-lg p-4">
-          <p className="text-[11px] font-medium text-[#64748B] uppercase tracking-wider">
+        <div className="bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] p-4">
+          <p className="text-[11px] font-medium text-[#5F6368] uppercase tracking-wider">
             Macro F1 Score
           </p>
-          <p className="text-2xl font-semibold text-[#0F172A] tabular-nums mt-1">
+          <p className="text-2xl font-semibold text-[#1F1F1F] tabular-nums mt-1">
             {((m.f1 ?? 0) * 100).toFixed(1)}%
           </p>
-          <p className="text-[10px] text-[#64748B] tabular-nums mt-0.5">
+          <p className="text-[10px] text-[#5F6368] tabular-nums mt-0.5">
             {formatCi(m.f1_ci_95)}
           </p>
         </div>
-        <div className="bg-white border border-[#E2E8F0] rounded-lg p-4">
-          <p className="text-[11px] font-medium text-[#64748B] uppercase tracking-wider">
+        <div className="bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] p-4">
+          <p className="text-[11px] font-medium text-[#5F6368] uppercase tracking-wider">
             False Contradiction
           </p>
-          <p className="text-2xl font-semibold text-[#0F172A] tabular-nums mt-1">
+          <p className="text-2xl font-semibold text-[#1F1F1F] tabular-nums mt-1">
             {((m.false_contradiction_rate ?? m.false_positive_rate) * 100).toFixed(1)}%
           </p>
-          <p className="text-[10px] text-[#64748B] mt-0.5">
+          <p className="text-[10px] text-[#5F6368] mt-0.5">
             NYV/Consistent → CTD
           </p>
         </div>
-        <div className="bg-white border border-[#E2E8F0] rounded-lg p-4">
-          <p className="text-[11px] font-medium text-[#64748B] uppercase tracking-wider">
+        <div className="bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] p-4">
+          <p className="text-[11px] font-medium text-[#5F6368] uppercase tracking-wider">
             Tamper Detection
           </p>
-          <p className="text-2xl font-semibold text-[#0F766E] tabular-nums mt-1">
+          <p className="text-2xl font-semibold text-[#1A73E8] tabular-nums mt-1">
             {m.tamper_detection_rate_pct.toFixed(1)}%
           </p>
         </div>
-        <div className="bg-white border border-[#E2E8F0] rounded-lg p-4">
-          <p className="text-[11px] font-medium text-[#64748B] uppercase tracking-wider">
+        <div className="bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] p-4">
+          <p className="text-[11px] font-medium text-[#5F6368] uppercase tracking-wider">
             Overlap Detection
           </p>
-          <p className="text-2xl font-semibold text-[#0F766E] tabular-nums mt-1">
+          <p className="text-2xl font-semibold text-[#1A73E8] tabular-nums mt-1">
             {m.overlap_detection_rate_pct.toFixed(1)}%
           </p>
         </div>
@@ -159,12 +159,12 @@ export function ValidationPage() {
       {/* Confusion Matrix + Per-Detector Breakdown */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* 4x4 Confusion Matrix */}
-        <section className="lg:col-span-2 bg-white border border-[#E2E8F0] rounded-lg p-5 space-y-4">
+        <section className="lg:col-span-2 bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] p-5 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-[#0F172A]">
+            <h2 className="text-sm font-semibold text-[#1F1F1F]">
               Four-Verdict Confusion Matrix ({data.total_cases} cases)
             </h2>
-            <span className="text-xs text-[#64748B] tabular-nums">
+            <span className="text-xs text-[#5F6368] tabular-nums">
               Overall Accuracy: {m.overall_accuracy_pct.toFixed(1)}%
             </span>
           </div>
@@ -172,7 +172,7 @@ export function ValidationPage() {
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-xs">
               <thead>
-                <tr className="border-b border-[#E2E8F0] text-[#64748B]">
+                <tr className="border-b border-[#DDE3EA] text-[#5F6368]">
                   <th className="py-2.5 px-3 text-left font-medium">Ground Truth \ Predicted</th>
                   {data.verdict_labels.map((lbl) => (
                     <th key={lbl} className="py-2.5 px-3 text-center font-medium">
@@ -181,10 +181,10 @@ export function ValidationPage() {
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2E8F0]">
+              <tbody className="divide-y divide-[#DDE3EA]">
                 {data.verdict_labels.map((expected) => (
                   <tr key={expected}>
-                    <td className="py-3 px-3 font-medium text-[#0F172A]">{expected}</td>
+                    <td className="py-3 px-3 font-medium text-[#1F1F1F]">{expected}</td>
                     {data.verdict_labels.map((predicted) => {
                       const val = data.confusion_matrix[expected]?.[predicted] ?? 0;
                       const isDiag = expected === predicted;
@@ -193,9 +193,9 @@ export function ValidationPage() {
                           key={predicted}
                           className={`py-3 px-3 text-center tabular-nums font-semibold ${
                             isDiag && val > 0
-                              ? "bg-[#ECFDF5] text-[#065F46]"
+                              ? "bg-[#E6F4EA] text-[#137333]"
                               : !isDiag && val > 0
-                              ? "bg-[#FFF1F2] text-[#9F1239]"
+                              ? "bg-[#FCE8E6] text-[#C5221F]"
                               : "text-[#94A3B8]"
                           }`}
                         >
@@ -215,19 +215,19 @@ export function ValidationPage() {
           {data.detectors.map((det) => (
             <div
               key={det.name}
-              className="bg-white border border-[#E2E8F0] rounded-lg p-4 space-y-1.5"
+              className="bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] p-4 space-y-1.5"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F172A]">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#0F766E]" />
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1F1F1F]">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#1A73E8]" />
                   <span>{det.name}</span>
                 </span>
-                <span className="text-xs font-semibold text-[#0F766E] tabular-nums">
+                <span className="text-xs font-semibold text-[#1A73E8] tabular-nums">
                   {det.detection_rate_pct.toFixed(1)}%
                 </span>
               </div>
-              <p className="text-xs text-[#475569] leading-relaxed">{det.summary}</p>
-              <p className="text-[11px] text-[#64748B] tabular-nums">
+              <p className="text-xs text-[#5F6368] leading-relaxed">{det.summary}</p>
+              <p className="text-[11px] text-[#5F6368] tabular-nums">
                 Cases tested: {det.cases_tested}
               </p>
             </div>
@@ -237,29 +237,29 @@ export function ValidationPage() {
 
       {/* Misclassified & Boundary Cases + Known Failure Modes */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <section className="lg:col-span-2 bg-white border border-[#E2E8F0] rounded-lg overflow-hidden">
-          <div className="px-5 py-4 border-b border-[#E2E8F0] flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-[#0F172A]">
+        <section className="lg:col-span-2 bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] overflow-hidden">
+          <div className="px-5 py-4 border-b border-[#DDE3EA] flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-[#1F1F1F]">
               Misclassified &amp; Boundary Cases ({data.misclassified_cases?.length ?? 0})
             </h2>
-            <span className="text-xs text-[#64748B]">
+            <span className="text-xs text-[#5F6368]">
               Honest adversarial edge cases
             </span>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B]">
+                <tr className="bg-[#F0F4F9] border-b border-[#DDE3EA] text-[#5F6368]">
                   <th className="py-2.5 px-4 font-medium">Test ID</th>
                   <th className="py-2.5 px-4 font-medium">Expected</th>
                   <th className="py-2.5 px-4 font-medium">Predicted</th>
                   <th className="py-2.5 px-4 font-medium">Reason</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2E8F0]">
+              <tbody className="divide-y divide-[#DDE3EA]">
                 {(data.misclassified_cases ?? []).map((mc) => (
                   <tr key={mc.test_id}>
-                    <td className="py-2.5 px-4 font-mono-code font-medium text-[#0F172A]">
+                    <td className="py-2.5 px-4 font-mono-code font-medium text-[#1F1F1F]">
                       {mc.test_id}
                     </td>
                     <td className="py-2.5 px-4 whitespace-nowrap">
@@ -268,7 +268,7 @@ export function ValidationPage() {
                     <td className="py-2.5 px-4 whitespace-nowrap">
                       <VerdictPill verdict={mc.predicted} />
                     </td>
-                    <td className="py-2.5 px-4 text-[#475569]">{mc.reason}</td>
+                    <td className="py-2.5 px-4 text-[#5F6368]">{mc.reason}</td>
                   </tr>
                 ))}
               </tbody>
@@ -276,12 +276,12 @@ export function ValidationPage() {
           </div>
         </section>
 
-        <section className="bg-white border border-[#E2E8F0] rounded-lg p-5 space-y-3">
+        <section className="bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] p-5 space-y-3">
           <div className="flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-[#64748B]" />
-            <h2 className="text-sm font-semibold text-[#0F172A]">Known Failure Modes</h2>
+            <AlertCircle className="w-4 h-4 text-[#5F6368]" />
+            <h2 className="text-sm font-semibold text-[#1F1F1F]">Known Failure Modes</h2>
           </div>
-          <ul className="space-y-2 text-xs text-[#475569] list-disc pl-4 leading-relaxed">
+          <ul className="space-y-2 text-xs text-[#5F6368] list-disc pl-4 leading-relaxed">
             {(data.known_failure_modes ?? []).map((mode, idx) => (
               <li key={idx}>{mode}</li>
             ))}

@@ -369,54 +369,54 @@ export function IntelligenceMapPage({ onOpenVerification, user }: IntelligenceMa
       {/* Top-Left Floating Layer & Filter Panel */}
       <section
         aria-label="Layers and Filters"
-        className="absolute top-4 left-4 w-80 max-w-[calc(100vw-2rem)] bg-white border border-[#E2E8F0] rounded-lg p-4 z-10 space-y-4"
+        className="absolute top-4 left-4 w-80 max-w-[calc(100vw-2rem)] bg-white/95 backdrop-blur-md border border-[#DDE3EA] rounded-2xl p-4 z-10 space-y-4 shadow-sm"
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Layers className="w-4 h-4 text-[#0F766E]" />
-            <h1 className="text-sm font-semibold text-[#0F172A]">
+            <Layers className="w-4 h-4 text-[#1A73E8]" />
+            <h1 className="text-sm font-semibold text-[#1F1F1F]">
               Pichavaram Corridor
             </h1>
           </div>
-          <span className="text-[11px] font-medium text-[#64748B] tabular-nums">
+          <span className="text-[11px] font-medium text-[#5F6368] tabular-nums">
             {loading ? "Loading..." : `${filteredClaims.length} plots`}
           </span>
         </div>
 
         {/* Layer Toggles */}
-        <div className="space-y-2 pt-1 border-t border-[#E2E8F0]">
-          <label className="flex items-center justify-between text-xs text-[#475569] cursor-pointer select-none py-1">
+        <div className="space-y-2 pt-1 border-t border-[#DDE3EA]">
+          <label className="flex items-center justify-between text-xs text-[#5F6368] cursor-pointer select-none py-1">
             <span>Historical GMW Baseline (2020)</span>
             <input
               type="checkbox"
               checked={showGmw}
               onChange={(e) => setShowGmw(e.target.checked)}
-              className="accent-[#0F766E] w-3.5 h-3.5 cursor-pointer"
+              className="accent-[#1A73E8] w-3.5 h-3.5 cursor-pointer"
             />
           </label>
-          <label className="flex items-center justify-between text-xs text-[#475569] cursor-pointer select-none py-1">
+          <label className="flex items-center justify-between text-xs text-[#5F6368] cursor-pointer select-none py-1">
             <span>Highlight Overlapping Claims</span>
             <input
               type="checkbox"
               checked={highlightOverlaps}
               onChange={(e) => setHighlightOverlaps(e.target.checked)}
-              className="accent-[#0F766E] w-3.5 h-3.5 cursor-pointer"
+              className="accent-[#1A73E8] w-3.5 h-3.5 cursor-pointer"
             />
           </label>
-          <label className="flex items-center justify-between text-xs text-[#475569] cursor-pointer select-none py-1">
+          <label className="flex items-center justify-between text-xs text-[#5F6368] cursor-pointer select-none py-1">
             <span>Offline Basemap</span>
             <input
               type="checkbox"
               checked={offlineBasemap}
               onChange={(e) => setOfflineBasemap(e.target.checked)}
-              className="accent-[#0F766E] w-3.5 h-3.5 cursor-pointer"
+              className="accent-[#1A73E8] w-3.5 h-3.5 cursor-pointer"
             />
           </label>
         </div>
 
         {/* Verdict Filter Pills */}
-        <div className="pt-2 border-t border-[#E2E8F0]">
-          <p className="text-[11px] font-medium text-[#64748B] uppercase tracking-wider mb-2">
+        <div className="pt-2 border-t border-[#DDE3EA]">
+          <p className="text-[11px] font-medium text-[#5F6368] uppercase tracking-wider mb-2">
             Filter by Verdict
           </p>
           <div className="flex flex-wrap gap-1.5">
@@ -425,8 +425,8 @@ export function IntelligenceMapPage({ onOpenVerification, user }: IntelligenceMa
               onClick={() => setActiveFilter("REAL_S2")}
               className={`px-2.5 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer tabular-nums ${
                 activeFilter === "REAL_S2"
-                  ? "bg-[#0F766E] border-[#0F766E] text-white"
-                  : "bg-[#F0FDFA] border-[#99F6E4] text-[#0F766E] hover:bg-[#CCFBF1]"
+                  ? "bg-[#1A73E8] border-[#1A73E8] text-white"
+                  : "bg-[#E8F0FE] border-[#D3E3FD] text-[#1A73E8] hover:bg-[#D3E3FD]"
               }`}
             >
               Real Sentinel-2 ({countsByVerdict.REAL_S2 ?? 0})
@@ -440,8 +440,8 @@ export function IntelligenceMapPage({ onOpenVerification, user }: IntelligenceMa
                   onClick={() => setActiveFilter(f.value)}
                   className={`px-2.5 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer tabular-nums ${
                     isActive
-                      ? "bg-[#F0FDFA] border-[#0F766E] text-[#0F766E]"
-                      : "bg-white border-[#E2E8F0] text-[#475569] hover:bg-[#F1F5F9]"
+                      ? "bg-[#E8F0FE] border-[#1A73E8] text-[#1A73E8]"
+                      : "bg-white border-[#DDE3EA] text-[#5F6368] hover:bg-[#F0F4F9]"
                   }`}
                 >
                   {f.label} ({countsByVerdict[f.value] ?? 0})
@@ -452,7 +452,7 @@ export function IntelligenceMapPage({ onOpenVerification, user }: IntelligenceMa
         </div>
 
         {error && (
-          <div className="p-2.5 rounded-md bg-[#FFF1F2] border border-[#FECDD3] text-xs text-[#9F1239] flex items-start gap-2">
+          <div className="p-2.5 rounded-xl bg-[#FCE8E6] border border-[#FAD2CF] text-xs text-[#C5221F] flex items-start gap-2">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
             <span>{error}</span>
           </div>
@@ -460,7 +460,7 @@ export function IntelligenceMapPage({ onOpenVerification, user }: IntelligenceMa
       </section>
 
       {/* Bottom-Left Compact Legend & Summary */}
-      <div className="absolute bottom-4 left-4 bg-white border border-[#E2E8F0] rounded-lg px-3.5 py-2.5 z-10 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#475569]">
+      <div className="absolute bottom-4 left-4 bg-white/95 backdrop-blur-md border border-[#DDE3EA] rounded-2xl px-4 py-2.5 z-10 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#5F6368] shadow-sm">
         {(["CONSISTENT", "CONTRADICTED", "NOT YET VERIFIABLE", "DISPUTED"] as Verdict[]).map(
           (v) => (
             <span key={v} className="inline-flex items-center gap-1.5">

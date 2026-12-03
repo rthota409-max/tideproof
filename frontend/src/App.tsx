@@ -89,13 +89,13 @@ export function App() {
   const isCommunity = authUser.role === "community_user";
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-[#0F172A]">
-      {/* Tight, non-clipping Top Navigation Bar */}
-      <header className="h-14 bg-white border-b border-[#E2E8F0] px-4 lg:px-6 flex items-center justify-between gap-3 shrink-0">
+    <div className="min-h-screen flex flex-col text-[#1F1F1F]">
+      {/* Translucent Google Material 3 Top Navigation Bar */}
+      <header className="h-14 sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b border-[#DDE3EA] px-4 lg:px-6 flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-4 min-w-0">
           <div className="flex items-center gap-2 shrink-0">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#0F766E]" />
-            <span className="text-base font-semibold tracking-tight text-[#0F172A]">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#1A73E8]" />
+            <span className="text-base font-semibold tracking-tight text-[#1F1F1F]">
               TideProof
             </span>
           </div>
@@ -106,10 +106,10 @@ export function App() {
                 <button
                   type="button"
                   onClick={() => setActiveTab("submissions")}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-[13px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[13px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
                     activeTab === "submissions"
-                      ? "bg-[#F0FDFA] text-[#0F766E]"
-                      : "text-[#475569] hover:text-[#0F172A] hover:bg-[#F1F5F9]"
+                      ? "bg-[#E8F0FE] text-[#1A73E8]"
+                      : "text-[#5F6368] hover:text-[#1F1F1F] hover:bg-[#F0F4F9]"
                   }`}
                 >
                   <FolderUp className="w-3.5 h-3.5 shrink-0" />
@@ -118,10 +118,10 @@ export function App() {
                 <button
                   type="button"
                   onClick={() => setActiveTab("map")}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-[13px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[13px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
                     activeTab === "map"
-                      ? "bg-[#F0FDFA] text-[#0F766E]"
-                      : "text-[#475569] hover:text-[#0F172A] hover:bg-[#F1F5F9]"
+                      ? "bg-[#E8F0FE] text-[#1A73E8]"
+                      : "text-[#5F6368] hover:text-[#1F1F1F] hover:bg-[#F0F4F9]"
                   }`}
                 >
                   <Map className="w-3.5 h-3.5 shrink-0" />
@@ -130,10 +130,10 @@ export function App() {
                 <button
                   type="button"
                   onClick={() => setActiveTab("verification")}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-[13px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[13px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
                     activeTab === "verification"
-                      ? "bg-[#F0FDFA] text-[#0F766E]"
-                      : "text-[#475569] hover:text-[#0F172A] hover:bg-[#F1F5F9]"
+                      ? "bg-[#E8F0FE] text-[#1A73E8]"
+                      : "text-[#5F6368] hover:text-[#1F1F1F] hover:bg-[#F0F4F9]"
                   }`}
                 >
                   <FileCheck2 className="w-3.5 h-3.5 shrink-0" />
@@ -145,10 +145,10 @@ export function App() {
                 <button
                   type="button"
                   onClick={() => setActiveTab("map")}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-[13px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[13px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
                     activeTab === "map"
-                      ? "bg-[#F0FDFA] text-[#0F766E]"
-                      : "text-[#475569] hover:text-[#0F172A] hover:bg-[#F1F5F9]"
+                      ? "bg-[#E8F0FE] text-[#1A73E8]"
+                      : "text-[#5F6368] hover:text-[#1F1F1F] hover:bg-[#F0F4F9]"
                   }`}
                 >
                   <Map className="w-3.5 h-3.5 shrink-0" />
@@ -157,10 +157,10 @@ export function App() {
                 <button
                   type="button"
                   onClick={() => setActiveTab("verification")}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-[13px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[13px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
                     activeTab === "verification"
-                      ? "bg-[#F0FDFA] text-[#0F766E]"
-                      : "text-[#475569] hover:text-[#0F172A] hover:bg-[#F1F5F9]"
+                      ? "bg-[#E8F0FE] text-[#1A73E8]"
+                      : "text-[#5F6368] hover:text-[#1F1F1F] hover:bg-[#F0F4F9]"
                   }`}
                 >
                   <FileCheck2 className="w-3.5 h-3.5 shrink-0" />
@@ -169,10 +169,10 @@ export function App() {
                 <button
                   type="button"
                   onClick={() => setActiveTab("ledger")}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-[13px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[13px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
                     activeTab === "ledger"
-                      ? "bg-[#F0FDFA] text-[#0F766E]"
-                      : "text-[#475569] hover:text-[#0F172A] hover:bg-[#F1F5F9]"
+                      ? "bg-[#E8F0FE] text-[#1A73E8]"
+                      : "text-[#5F6368] hover:text-[#1F1F1F] hover:bg-[#F0F4F9]"
                   }`}
                 >
                   <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
@@ -181,10 +181,10 @@ export function App() {
                 <button
                   type="button"
                   onClick={() => setActiveTab("validation")}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-[13px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[13px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
                     activeTab === "validation"
-                      ? "bg-[#F0FDFA] text-[#0F766E]"
-                      : "text-[#475569] hover:text-[#0F172A] hover:bg-[#F1F5F9]"
+                      ? "bg-[#E8F0FE] text-[#1A73E8]"
+                      : "text-[#5F6368] hover:text-[#1F1F1F] hover:bg-[#F0F4F9]"
                   }`}
                 >
                   <FlaskConical className="w-3.5 h-3.5 shrink-0" />
@@ -193,10 +193,10 @@ export function App() {
                 <button
                   type="button"
                   onClick={() => setActiveTab("audit")}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-[13px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[13px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
                     activeTab === "audit"
-                      ? "bg-[#F0FDFA] text-[#0F766E]"
-                      : "text-[#475569] hover:text-[#0F172A] hover:bg-[#F1F5F9]"
+                      ? "bg-[#E8F0FE] text-[#1A73E8]"
+                      : "text-[#5F6368] hover:text-[#1F1F1F] hover:bg-[#F0F4F9]"
                   }`}
                 >
                   <ListChecks className="w-3.5 h-3.5 shrink-0" />
@@ -210,13 +210,13 @@ export function App() {
         {/* Minimal Top-Right Account Menu */}
         <div className="flex items-center gap-2 shrink-0">
           {!isCommunity && (
-            <span className="hidden xl:inline-block text-[11px] text-[#64748B] bg-[#F8FAFC] border border-[#E2E8F0] px-2.5 py-1 rounded-md whitespace-nowrap">
+            <span className="hidden xl:inline-block text-[11px] text-[#5F6368] bg-[#F0F4F9] border border-[#DDE3EA] px-3 py-1 rounded-full whitespace-nowrap">
               Verifier / Buyer Workspace — Full Regional Portfolio
             </span>
           )}
-          <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-[#F8FAFC] border border-[#E2E8F0] text-xs">
-            <User className="w-3.5 h-3.5 text-[#0F766E]" />
-            <span className="font-medium text-[#0F172A] whitespace-nowrap">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F0F4F9] border border-[#DDE3EA] text-xs">
+            <User className="w-3.5 h-3.5 text-[#1A73E8]" />
+            <span className="font-medium text-[#1F1F1F] whitespace-nowrap">
               {authUser.display_name}
             </span>
             <span className="px-1.5 py-0.5 rounded bg-white border border-[#E2E8F0] text-[10px] font-medium text-[#475569] whitespace-nowrap">

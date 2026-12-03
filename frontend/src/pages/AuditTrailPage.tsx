@@ -89,18 +89,18 @@ export function AuditTrailPage({ userRole, ledgerVersion }: AuditTrailPageProps)
   return (
     <div className="max-w-7xl mx-auto px-6 py-6 space-y-6">
       {/* Header & Controls */}
-      <section className="bg-white border border-[#E2E8F0] rounded-lg p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <section className="bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-base font-semibold text-[#0F172A]">
+            <h1 className="text-base font-semibold text-[#1F1F1F]">
               Tamper-Evident Audit Trail (Local SHA-256 Hash Chain)
             </h1>
             {ledger && (
               <span
                 className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium border ${
                   ledger.valid
-                    ? "bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46]"
-                    : "bg-[#FFF1F2] border-[#FECDD3] text-[#9F1239]"
+                    ? "bg-[#E6F4EA] border-[#CEEAD6] text-[#137333]"
+                    : "bg-[#FCE8E6] border-[#FAD2CF] text-[#C5221F]"
                 }`}
               >
                 {ledger.valid ? (
@@ -125,7 +125,7 @@ export function AuditTrailPage({ userRole, ledgerVersion }: AuditTrailPageProps)
               </span>
             )}
           </div>
-          <p className="text-xs text-[#64748B] mt-1">
+          <p className="text-xs text-[#5F6368] mt-1">
             Every claim registration and verification event is chained with{" "}
             <span className="font-mono-code">SHA256(previous_hash + payload + timestamp + role)</span>{" "}
             in local SQLite.
@@ -137,7 +137,7 @@ export function AuditTrailPage({ userRole, ledgerVersion }: AuditTrailPageProps)
             type="button"
             disabled={busyAction !== null}
             onClick={() => handleAction("verify", () => verifyLedger(anchoredHash))}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[#0F766E] hover:bg-[#115E59] text-white text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[#1A73E8] hover:bg-[#1557B0] text-white text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
           >
             <ShieldCheck className="w-3.5 h-3.5" />
             <span>Verify Integrity</span>
@@ -147,7 +147,7 @@ export function AuditTrailPage({ userRole, ledgerVersion }: AuditTrailPageProps)
             disabled={busyAction !== null || !isAuditor}
             title={isAuditor ? "Simulate unauthorized edit" : "Restricted to Verifier / Buyer role"}
             onClick={() => handleAction("tamper", () => simulateLedgerTamper(3))}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[#FFF1F2] hover:bg-[#FFE4E6] border border-[#FECDD3] text-[#9F1239] text-xs font-medium transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[#FCE8E6] hover:bg-[#FFE4E6] border border-[#FAD2CF] text-[#C5221F] text-xs font-medium transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
           >
             <AlertOctagon className="w-3.5 h-3.5" />
             <span>Simulate Tampering</span>
@@ -157,7 +157,7 @@ export function AuditTrailPage({ userRole, ledgerVersion }: AuditTrailPageProps)
             disabled={busyAction !== null || !isAuditor}
             title={isAuditor ? "Restore valid hash chain" : "Restricted to Verifier / Buyer role"}
             onClick={() => handleAction("reset", resetLedger)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-white hover:bg-[#F1F5F9] border border-[#CBD5E1] text-[#0F172A] text-xs font-medium transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-white hover:bg-[#F0F4F9] border border-[#CBD5E1] text-[#1F1F1F] text-xs font-medium transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>Reset Demo Chain</span>
@@ -167,35 +167,35 @@ export function AuditTrailPage({ userRole, ledgerVersion }: AuditTrailPageProps)
 
       {/* Publish Head Hash & External Anchor Verification Card */}
       {ledger && (
-        <section className="bg-white border border-[#E2E8F0] rounded-lg p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
+        <section className="bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
           <div className="flex items-center gap-4">
-            <div className="p-2 bg-white border border-[#E2E8F0] rounded-md shrink-0">
+            <div className="p-2 bg-white border border-[#DDE3EA] rounded-md shrink-0">
               <QRCodeSVG value={ledger.latest_block_hash} size={80} level="M" />
             </div>
             <div className="space-y-1.5 min-w-0">
               <div className="flex items-center gap-2">
-                <Anchor className="w-4 h-4 text-[#0F766E]" />
-                <h2 className="text-sm font-semibold text-[#0F172A]">
+                <Anchor className="w-4 h-4 text-[#1A73E8]" />
+                <h2 className="text-sm font-semibold text-[#1F1F1F]">
                   Publish Head Hash (External Anchor)
                 </h2>
               </div>
-              <p className="text-xs text-[#64748B] leading-relaxed">
+              <p className="text-xs text-[#5F6368] leading-relaxed">
                 Publishing or anchoring the latest head hash externally allows detection of a full
                 privileged database rebuild.
               </p>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-mono-code text-xs text-[#0F172A] bg-[#F8FAFC] border border-[#E2E8F0] px-2.5 py-1 rounded break-all">
+                <span className="font-mono-code text-xs text-[#1F1F1F] bg-[#F0F4F9] border border-[#DDE3EA] px-2.5 py-1 rounded break-all">
                   {ledger.latest_block_hash}
                 </span>
                 <button
                   type="button"
                   onClick={handleCopyAndAnchorHead}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-[#CBD5E1] bg-white hover:bg-[#F1F5F9] text-xs font-medium text-[#0F172A] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-[#CBD5E1] bg-white hover:bg-[#F0F4F9] text-xs font-medium text-[#1F1F1F] cursor-pointer"
                 >
                   {copiedHash === ledger.latest_block_hash ? (
-                    <Check className="w-3.5 h-3.5 text-[#0F766E]" />
+                    <Check className="w-3.5 h-3.5 text-[#1A73E8]" />
                   ) : (
-                    <Copy className="w-3.5 h-3.5 text-[#475569]" />
+                    <Copy className="w-3.5 h-3.5 text-[#5F6368]" />
                   )}
                   <span>Copy / Anchor Current Head</span>
                 </button>
@@ -204,7 +204,7 @@ export function AuditTrailPage({ userRole, ledgerVersion }: AuditTrailPageProps)
           </div>
 
           <div className="w-full md:w-80 space-y-1.5 shrink-0">
-            <label htmlFor="anchored-hash-input" className="text-xs font-medium text-[#475569] block">
+            <label htmlFor="anchored-hash-input" className="text-xs font-medium text-[#5F6368] block">
               Anchored Hash (Optional Verification Input)
             </label>
             <input
@@ -213,20 +213,20 @@ export function AuditTrailPage({ userRole, ledgerVersion }: AuditTrailPageProps)
               value={anchoredHash}
               onChange={(e) => setAnchoredHash(e.target.value)}
               placeholder="Paste published SHA-256 head hash..."
-              className="w-full px-3 py-1.5 rounded-md border border-[#CBD5E1] bg-white text-xs font-mono-code text-[#0F172A] focus:outline-none focus:border-[#0F766E]"
+              className="w-full px-3 py-1.5 rounded-md border border-[#CBD5E1] bg-white text-xs font-mono-code text-[#1F1F1F] focus:outline-none focus:border-[#1A73E8]"
             />
           </div>
         </section>
       )}
 
       {error && (
-        <div className="p-4 rounded-lg bg-[#FFF1F2] border border-[#FECDD3] text-xs text-[#9F1239]">
+        <div className="p-4 rounded-lg bg-[#FCE8E6] border border-[#FAD2CF] text-xs text-[#C5221F]">
           {error}
         </div>
       )}
 
       {loading && !ledger ? (
-        <div className="bg-white border border-[#E2E8F0] rounded-lg p-8 text-sm text-[#64748B]">
+        <div className="bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] p-8 text-sm text-[#5F6368]">
           Loading SHA-256 audit ledger...
         </div>
       ) : (
@@ -240,8 +240,8 @@ export function AuditTrailPage({ userRole, ledgerVersion }: AuditTrailPageProps)
                 key={blk.block_index}
                 className={`rounded-lg border p-4 transition-colors ${
                   broken
-                    ? "bg-[#FFF1F2] border-[#FDA4AF]"
-                    : "bg-white border-[#E2E8F0]"
+                    ? "bg-[#FCE8E6] border-[#FDA4AF]"
+                    : "bg-white border-[#DDE3EA]"
                 }`}
               >
                 <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
@@ -249,43 +249,43 @@ export function AuditTrailPage({ userRole, ledgerVersion }: AuditTrailPageProps)
                     <span
                       className={`font-mono-code text-xs font-semibold px-2 py-0.5 rounded border tabular-nums ${
                         broken
-                          ? "bg-white border-[#FECDD3] text-[#9F1239]"
-                          : "bg-[#F8FAFC] border-[#E2E8F0] text-[#0F172A]"
+                          ? "bg-white border-[#FAD2CF] text-[#C5221F]"
+                          : "bg-[#F0F4F9] border-[#DDE3EA] text-[#1F1F1F]"
                       }`}
                     >
                       Block #{blk.block_index}
                     </span>
-                    <span className="font-mono-code text-xs font-medium text-[#0F766E]">
+                    <span className="font-mono-code text-xs font-medium text-[#1A73E8]">
                       {blk.claim_id}
                     </span>
-                    <span className="text-xs font-medium text-[#0F172A]">{blk.action}</span>
-                    <span className="text-xs text-[#64748B]">
+                    <span className="text-xs font-medium text-[#1F1F1F]">{blk.action}</span>
+                    <span className="text-xs text-[#5F6368]">
                       by {blk.editor_role} · {blk.timestamp}
                     </span>
                     {blk.is_tampered_origin && (
-                      <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[#9F1239] text-white">
+                      <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[#C5221F] text-white">
                         TAMPERED PAYLOAD
                       </span>
                     )}
                     {broken && !blk.is_tampered_origin && (
-                      <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[#FFE4E6] text-[#9F1239] border border-[#FECDD3]">
+                      <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[#FFE4E6] text-[#C5221F] border border-[#FAD2CF]">
                         DOWNSTREAM HASH MISMATCH
                       </span>
                     )}
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <span className="font-mono-code text-xs text-[#475569] bg-[#F8FAFC] border border-[#E2E8F0] px-2 py-1 rounded">
+                    <span className="font-mono-code text-xs text-[#5F6368] bg-[#F0F4F9] border border-[#DDE3EA] px-2 py-1 rounded">
                       {truncateHash(blk.block_hash)}
                     </span>
                     <button
                       type="button"
                       onClick={() => handleCopy(blk.block_hash)}
-                      className="p-1.5 rounded border border-[#E2E8F0] bg-white hover:bg-[#F1F5F9] text-[#475569] cursor-pointer"
+                      className="p-1.5 rounded border border-[#DDE3EA] bg-white hover:bg-[#F0F4F9] text-[#5F6368] cursor-pointer"
                       title="Copy full SHA-256 hash"
                     >
                       {copiedHash === blk.block_hash ? (
-                        <Check className="w-3.5 h-3.5 text-[#0F766E]" />
+                        <Check className="w-3.5 h-3.5 text-[#1A73E8]" />
                       ) : (
                         <Copy className="w-3.5 h-3.5" />
                       )}
@@ -295,7 +295,7 @@ export function AuditTrailPage({ userRole, ledgerVersion }: AuditTrailPageProps)
                       onClick={() =>
                         setExpandedBlock(isExpanded ? null : blk.block_index)
                       }
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#E2E8F0] bg-white hover:bg-[#F1F5F9] text-xs text-[#475569] cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#DDE3EA] bg-white hover:bg-[#F0F4F9] text-xs text-[#5F6368] cursor-pointer"
                     >
                       {isExpanded ? (
                         <ChevronDown className="w-3.5 h-3.5" />
@@ -308,7 +308,7 @@ export function AuditTrailPage({ userRole, ledgerVersion }: AuditTrailPageProps)
                 </div>
 
                 {broken && (
-                  <div className="mt-3 pt-3 border-t border-[#FECDD3] grid grid-cols-1 md:grid-cols-2 gap-2 text-[11px] font-mono-code text-[#9F1239]">
+                  <div className="mt-3 pt-3 border-t border-[#FAD2CF] grid grid-cols-1 md:grid-cols-2 gap-2 text-[11px] font-mono-code text-[#C5221F]">
                     <div className="truncate">
                       <span className="font-semibold">Stored Hash:   </span>
                       {blk.block_hash}
@@ -321,7 +321,7 @@ export function AuditTrailPage({ userRole, ledgerVersion }: AuditTrailPageProps)
                 )}
 
                 {isExpanded && (
-                  <pre className="mt-3 p-3 rounded-md bg-[#F8FAFC] border border-[#E2E8F0] text-xs font-mono-code text-[#0F172A] overflow-x-auto">
+                  <pre className="mt-3 p-3 rounded-md bg-[#F0F4F9] border border-[#DDE3EA] text-xs font-mono-code text-[#1F1F1F] overflow-x-auto">
                     {JSON.stringify(blk.payload, null, 2)}
                   </pre>
                 )}

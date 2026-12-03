@@ -39,20 +39,20 @@ const CATEGORY_LABELS: Record<UploadCategory, string> = {
 function ReviewStatusPill({ status }: { status: UploadReviewStatus }) {
   if (status === "verified") {
     return (
-      <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46]">
+      <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#E6F4EA] border border-[#CEEAD6] text-[#137333]">
         Verified
       </span>
     );
   }
   if (status === "needs_clarification") {
     return (
-      <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#FFF1F2] border border-[#FECDD3] text-[#9F1239]">
+      <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#FCE8E6] border border-[#FAD2CF] text-[#C5221F]">
         Needs Clarification
       </span>
     );
   }
   return (
-    <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#FFFBEB] border border-[#FDE68A] text-[#92400E]">
+    <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#FEF7E0] border border-[#FEEFC3] text-[#B06000]">
       Pending Review
     </span>
   );
@@ -177,23 +177,23 @@ export function EvidenceUploadsCard({
   };
 
   return (
-    <section className="bg-white border border-[#E2E8F0] rounded-lg p-5 space-y-5">
+    <section className="bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] p-5 space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="text-sm font-semibold text-[#0F172A]">
+          <h3 className="text-sm font-semibold text-[#1F1F1F]">
             Community Uploaded Evidence &amp; Files
           </h3>
-          <p className="text-xs text-[#64748B] mt-0.5">
+          <p className="text-xs text-[#5F6368] mt-0.5">
             Local files hashed with SHA-256 and anchored to the tamper-evident audit ledger.
           </p>
         </div>
-        <span className="text-xs font-medium text-[#64748B] tabular-nums">
+        <span className="text-xs font-medium text-[#5F6368] tabular-nums">
           {uploads.length} {uploads.length === 1 ? "file" : "files"}
         </span>
       </div>
 
       {uploadToast && (
-        <div className="p-3 rounded-md bg-[#ECFDF5] border border-[#A7F3D0] text-xs text-[#065F46] space-y-0.5">
+        <div className="p-3 rounded-md bg-[#E6F4EA] border border-[#CEEAD6] text-xs text-[#137333] space-y-0.5">
           <p className="font-semibold">{uploadToast.message}</p>
           <p className="font-mono-code text-[11px] break-all">
             Ledger Block Hash: {uploadToast.hash}
@@ -202,7 +202,7 @@ export function EvidenceUploadsCard({
       )}
 
       {error && (
-        <div className="p-3 rounded-md bg-[#FFF1F2] border border-[#FECDD3] text-xs text-[#9F1239]">
+        <div className="p-3 rounded-md bg-[#FCE8E6] border border-[#FAD2CF] text-xs text-[#C5221F]">
           {error}
         </div>
       )}
@@ -211,7 +211,7 @@ export function EvidenceUploadsCard({
       {canUpload && (
         <form
           onSubmit={handleUploadSubmit}
-          className="p-4 rounded-md bg-[#F8FAFC] border border-[#E2E8F0] space-y-3"
+          className="p-4 rounded-md bg-[#F0F4F9] border border-[#DDE3EA] space-y-3"
         >
           <div
             onDragOver={(e) => {
@@ -222,20 +222,20 @@ export function EvidenceUploadsCard({
             onDrop={handleDrop}
             className={`border border-dashed rounded-md p-4 text-center transition-colors ${
               isDragging
-                ? "border-[#0F766E] bg-[#F0FDFA]"
+                ? "border-[#1A73E8] bg-[#E8F0FE]"
                 : "border-[#CBD5E1] bg-white"
             }`}
           >
-            <Upload className="w-5 h-5 text-[#0F766E] mx-auto mb-1.5" />
-            <p className="text-xs text-[#475569]">
+            <Upload className="w-5 h-5 text-[#1A73E8] mx-auto mb-1.5" />
+            <p className="text-xs text-[#5F6368]">
               {selectedFile ? (
-                <span className="font-medium text-[#0F172A]">
+                <span className="font-medium text-[#1F1F1F]">
                   Selected: {selectedFile.name} ({(selectedFile.size / 1024).toFixed(1)} KB)
                 </span>
               ) : (
                 <>
                   Drag &amp; drop photo, notebook, or GeoJSON here, or{" "}
-                  <label className="text-[#0F766E] font-medium hover:underline cursor-pointer">
+                  <label className="text-[#1A73E8] font-medium hover:underline cursor-pointer">
                     browse file
                     <input
                       type="file"
@@ -247,20 +247,20 @@ export function EvidenceUploadsCard({
                 </>
               )}
             </p>
-            <p className="text-[11px] text-[#64748B] mt-1">
+            <p className="text-[11px] text-[#5F6368] mt-1">
               Allowed: .jpg, .png, .webp, .pdf, .csv, .xlsx, .geojson, .json
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div>
-              <label className="block text-[11px] font-medium text-[#475569] mb-1">
+              <label className="block text-[11px] font-medium text-[#5F6368] mb-1">
                 Category
               </label>
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as UploadCategory)}
-                className="w-full px-2.5 py-1.5 rounded border border-[#CBD5E1] bg-white text-xs text-[#0F172A]"
+                className="w-full px-2.5 py-1.5 rounded border border-[#CBD5E1] bg-white text-xs text-[#1F1F1F]"
               >
                 {(Object.keys(CATEGORY_LABELS) as UploadCategory[]).map((cat) => (
                   <option key={cat} value={cat}>
@@ -270,7 +270,7 @@ export function EvidenceUploadsCard({
               </select>
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-[#475569] mb-1">
+              <label className="block text-[11px] font-medium text-[#5F6368] mb-1">
                 Capture Date
               </label>
               <input
@@ -282,7 +282,7 @@ export function EvidenceUploadsCard({
               />
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-[#475569] mb-1">
+              <label className="block text-[11px] font-medium text-[#5F6368] mb-1">
                 GPS Lat (optional)
               </label>
               <input
@@ -295,7 +295,7 @@ export function EvidenceUploadsCard({
               />
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-[#475569] mb-1">
+              <label className="block text-[11px] font-medium text-[#5F6368] mb-1">
                 GPS Lon (optional)
               </label>
               <input
@@ -321,7 +321,7 @@ export function EvidenceUploadsCard({
             <button
               type="submit"
               disabled={uploading || !selectedFile}
-              className="px-4 py-1.5 rounded-md bg-[#0F766E] hover:bg-[#115E59] text-white text-xs font-medium cursor-pointer disabled:opacity-50 shrink-0"
+              className="px-4 py-1.5 rounded-md bg-[#1A73E8] hover:bg-[#1557B0] text-white text-xs font-medium cursor-pointer disabled:opacity-50 shrink-0"
             >
               {uploading ? "Hashing & Uploading..." : "Upload & Sign SHA-256"}
             </button>
@@ -331,15 +331,15 @@ export function EvidenceUploadsCard({
 
       {/* Uploaded Files List */}
       {loading ? (
-        <p className="text-xs text-[#64748B]">Loading uploaded evidence files...</p>
+        <p className="text-xs text-[#5F6368]">Loading uploaded evidence files...</p>
       ) : uploads.length === 0 ? (
-        <p className="text-xs text-[#64748B]">
+        <p className="text-xs text-[#5F6368]">
           {isVerifier
             ? "No community documents uploaded yet. Only Community Users can submit field files."
             : `No evidence files uploaded yet for ${claimId}.`}
         </p>
       ) : (
-        <div className="divide-y divide-[#E2E8F0] border border-[#E2E8F0] rounded-md">
+        <div className="divide-y divide-[#DDE3EA] border border-[#DDE3EA] rounded-md">
           {uploads.map((u) => {
             const isImage = u.mime_type.startsWith("image/");
             const fileUrl = getUploadFileUrl(u.id);
@@ -353,7 +353,7 @@ export function EvidenceUploadsCard({
                       <button
                         type="button"
                         onClick={() => setLightboxUpload(u)}
-                        className="w-20 h-14 rounded border border-[#E2E8F0] overflow-hidden shrink-0 cursor-pointer hover:border-[#0F766E]"
+                        className="w-20 h-14 rounded border border-[#DDE3EA] overflow-hidden shrink-0 cursor-pointer hover:border-[#1A73E8]"
                         title="Click to expand photo"
                       >
                         <img
@@ -363,25 +363,25 @@ export function EvidenceUploadsCard({
                         />
                       </button>
                     ) : (
-                      <div className="w-12 h-12 rounded border border-[#E2E8F0] bg-[#F8FAFC] flex items-center justify-center shrink-0">
-                        <FileText className="w-5 h-5 text-[#64748B]" />
+                      <div className="w-12 h-12 rounded border border-[#DDE3EA] bg-[#F0F4F9] flex items-center justify-center shrink-0">
+                        <FileText className="w-5 h-5 text-[#5F6368]" />
                       </div>
                     )}
 
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-xs font-semibold text-[#0F172A] truncate">
+                        <span className="text-xs font-semibold text-[#1F1F1F] truncate">
                           {u.filename}
                         </span>
-                        <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-[#F1F5F9] text-[#475569] border border-[#E2E8F0]">
+                        <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-[#F0F4F9] text-[#5F6368] border border-[#DDE3EA]">
                           {CATEGORY_LABELS[u.category] ?? u.category}
                         </span>
                         <ReviewStatusPill status={u.review_status} />
                       </div>
 
-                      <p className="text-xs text-[#475569]">{u.notes}</p>
+                      <p className="text-xs text-[#5F6368]">{u.notes}</p>
 
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[#64748B] tabular-nums">
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[#5F6368] tabular-nums">
                         <span>Uploaded by {u.uploaded_by_name}</span>
                         <span>Captured: {u.capture_date}</span>
                         {u.gps_lat !== null && u.gps_lon !== null && (
@@ -395,7 +395,7 @@ export function EvidenceUploadsCard({
                       </div>
 
                       {u.reviewer_note && (
-                        <p className="text-[11px] text-[#0F766E] bg-[#F0FDFA] border border-[#99F6E4] px-2.5 py-1 rounded inline-block mt-1">
+                        <p className="text-[11px] text-[#1A73E8] bg-[#E8F0FE] border border-[#D3E3FD] px-2.5 py-1 rounded inline-block mt-1">
                           Verifier Note: {u.reviewer_note}
                         </p>
                       )}
@@ -407,7 +407,7 @@ export function EvidenceUploadsCard({
                       <button
                         type="button"
                         onClick={() => setLightboxUpload(u)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-xs text-[#475569] cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#DDE3EA] bg-white hover:bg-[#F0F4F9] text-xs text-[#5F6368] cursor-pointer"
                       >
                         <ImageIcon className="w-3.5 h-3.5" />
                         <span>Preview</span>
@@ -418,7 +418,7 @@ export function EvidenceUploadsCard({
                       target="_blank"
                       rel="noreferrer"
                       download={u.filename}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-xs text-[#475569]"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#DDE3EA] bg-white hover:bg-[#F0F4F9] text-xs text-[#5F6368]"
                     >
                       <Download className="w-3.5 h-3.5" />
                       <span>Download</span>
@@ -430,7 +430,7 @@ export function EvidenceUploadsCard({
                           setReviewingId(isReviewing ? null : u.id);
                           setReviewNote(u.reviewer_note ?? "");
                         }}
-                        className="px-2.5 py-1 rounded border border-[#0F766E] text-[#0F766E] hover:bg-[#F0FDFA] text-xs font-medium cursor-pointer"
+                        className="px-2.5 py-1 rounded border border-[#1A73E8] text-[#1A73E8] hover:bg-[#E8F0FE] text-xs font-medium cursor-pointer"
                       >
                         {isReviewing ? "Cancel" : "Review"}
                       </button>
@@ -440,7 +440,7 @@ export function EvidenceUploadsCard({
 
                 {/* Verifier Inline Review Controls */}
                 {isVerifier && isReviewing && (
-                  <div className="p-3 rounded bg-[#F8FAFC] border border-[#E2E8F0] flex flex-col sm:flex-row gap-2.5">
+                  <div className="p-3 rounded bg-[#F0F4F9] border border-[#DDE3EA] flex flex-col sm:flex-row gap-2.5">
                     <input
                       type="text"
                       value={reviewNote}
@@ -453,7 +453,7 @@ export function EvidenceUploadsCard({
                         type="button"
                         disabled={reviewBusy}
                         onClick={() => void handleReviewSubmit(u.id, "verified")}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded bg-[#0F766E] hover:bg-[#115E59] text-white text-xs font-medium cursor-pointer disabled:opacity-50"
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded bg-[#1A73E8] hover:bg-[#1557B0] text-white text-xs font-medium cursor-pointer disabled:opacity-50"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         <span>Verify</span>
@@ -462,7 +462,7 @@ export function EvidenceUploadsCard({
                         type="button"
                         disabled={reviewBusy}
                         onClick={() => void handleReviewSubmit(u.id, "needs_clarification")}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded bg-[#FFF1F2] hover:bg-[#FFE4E6] border border-[#FECDD3] text-[#9F1239] text-xs font-medium cursor-pointer disabled:opacity-50"
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded bg-[#FCE8E6] hover:bg-[#FFE4E6] border border-[#FAD2CF] text-[#C5221F] text-xs font-medium cursor-pointer disabled:opacity-50"
                       >
                         <MessageSquareWarning className="w-3.5 h-3.5" />
                         <span>Request Clarification</span>
@@ -479,35 +479,35 @@ export function EvidenceUploadsCard({
       {/* Lightbox Modal for Field Photos */}
       {lightboxUpload && (
         <div
-          className="fixed inset-0 bg-[#0F172A]/60 z-50 flex items-center justify-center p-4"
+          className="fixed inset-0 bg-[#1F1F1F]/60 z-50 flex items-center justify-center p-4"
           onClick={() => setLightboxUpload(null)}
         >
           <div
-            className="bg-white border border-[#E2E8F0] rounded-lg max-w-2xl w-full overflow-hidden"
+            className="bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] max-w-2xl w-full overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-4 py-3 border-b border-[#E2E8F0] flex items-center justify-between">
-              <span className="text-sm font-semibold text-[#0F172A]">
+            <div className="px-4 py-3 border-b border-[#DDE3EA] flex items-center justify-between">
+              <span className="text-sm font-semibold text-[#1F1F1F]">
                 {lightboxUpload.filename}
               </span>
               <button
                 type="button"
                 onClick={() => setLightboxUpload(null)}
-                className="p-1 rounded hover:bg-[#F1F5F9] text-[#64748B] cursor-pointer"
+                className="p-1 rounded hover:bg-[#F0F4F9] text-[#5F6368] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="p-4 bg-[#F8FAFC] flex justify-center">
+            <div className="p-4 bg-[#F0F4F9] flex justify-center">
               <img
                 src={getUploadFileUrl(lightboxUpload.id)}
                 alt={lightboxUpload.filename}
-                className="max-h-[70vh] rounded border border-[#E2E8F0]"
+                className="max-h-[70vh] rounded border border-[#DDE3EA]"
               />
             </div>
-            <div className="px-4 py-3 border-t border-[#E2E8F0] text-xs text-[#475569] space-y-1">
+            <div className="px-4 py-3 border-t border-[#DDE3EA] text-xs text-[#5F6368] space-y-1">
               <p>{lightboxUpload.notes}</p>
-              <p className="font-mono-code text-[11px] text-[#64748B]">
+              <p className="font-mono-code text-[11px] text-[#5F6368]">
                 SHA-256: {lightboxUpload.file_sha256}
               </p>
             </div>

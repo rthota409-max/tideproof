@@ -125,22 +125,22 @@ export function AuditIntelligencePage({
   return (
     <div className="max-w-7xl mx-auto px-6 py-6 space-y-6">
       {/* Audit Budget Simulator */}
-      <section className="bg-white border border-[#E2E8F0] rounded-lg p-5 space-y-5">
+      <section className="bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] p-5 space-y-5">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <SlidersHorizontal className="w-4 h-4 text-[#0F766E]" />
-              <h1 className="text-base font-semibold text-[#0F172A]">
+              <SlidersHorizontal className="w-4 h-4 text-[#1A73E8]" />
+              <h1 className="text-base font-semibold text-[#1F1F1F]">
                 Inspection Planner
               </h1>
             </div>
-            <p className="text-xs text-[#64748B] mt-0.5">
+            <p className="text-xs text-[#5F6368] mt-0.5">
               Optimize finite field inspection capacity across risk, disputed boundaries, and area at stake.
             </p>
           </div>
 
           <div className="flex items-center gap-4 min-w-[280px]">
-            <label htmlFor="budget-slider" className="text-xs font-medium text-[#475569] whitespace-nowrap">
+            <label htmlFor="budget-slider" className="text-xs font-medium text-[#5F6368] whitespace-nowrap">
               Field Inspection Budget:
             </label>
             <input
@@ -150,61 +150,61 @@ export function AuditIntelligencePage({
               max={maxSlider}
               value={Math.min(budgetCount, maxSlider)}
               onChange={(e) => setBudgetCount(Number(e.target.value))}
-              className="w-full accent-[#0F766E] cursor-pointer"
+              className="w-full accent-[#1A73E8] cursor-pointer"
             />
-            <span className="px-2.5 py-1 rounded-md bg-[#F0FDFA] border border-[#0F766E]/30 text-xs font-semibold text-[#0F766E] tabular-nums whitespace-nowrap">
+            <span className="px-2.5 py-1 rounded-md bg-[#E8F0FE] border border-[#1A73E8]/30 text-xs font-semibold text-[#1A73E8] tabular-nums whitespace-nowrap">
               {budgetCount} {budgetCount === 1 ? "site" : "sites"}
             </span>
           </div>
         </div>
 
         {/* Compact Live KPI Strip */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 pt-4 border-t border-[#E2E8F0]">
-          <div className="p-3.5 rounded-md bg-[#F8FAFC] border border-[#E2E8F0]">
-            <p className="text-[11px] font-medium text-[#64748B] uppercase tracking-wider">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 pt-4 border-t border-[#DDE3EA]">
+          <div className="p-3.5 rounded-md bg-[#F0F4F9] border border-[#DDE3EA]">
+            <p className="text-[11px] font-medium text-[#5F6368] uppercase tracking-wider">
               Selected Inspections
             </p>
-            <p className="text-xl font-semibold text-[#0F172A] tabular-nums mt-1">
+            <p className="text-xl font-semibold text-[#1F1F1F] tabular-nums mt-1">
               {data?.ranked_claims.length ?? 0}
-              <span className="text-xs font-normal text-[#64748B]">
+              <span className="text-xs font-normal text-[#5F6368]">
                 {" "}
                 / {data?.total_eligible_claims ?? 0} eligible
               </span>
             </p>
           </div>
-          <div className="p-3.5 rounded-md bg-[#F8FAFC] border border-[#E2E8F0]">
-            <p className="text-[11px] font-medium text-[#64748B] uppercase tracking-wider">
+          <div className="p-3.5 rounded-md bg-[#F0F4F9] border border-[#DDE3EA]">
+            <p className="text-[11px] font-medium text-[#5F6368] uppercase tracking-wider">
               Area Covered
             </p>
-            <p className="text-xl font-semibold text-[#0F172A] tabular-nums mt-1">
+            <p className="text-xl font-semibold text-[#1F1F1F] tabular-nums mt-1">
               {(summary?.selected_area_ha ?? 0).toFixed(1)}{" "}
-              <span className="text-xs font-normal text-[#64748B]">ha</span>
+              <span className="text-xs font-normal text-[#5F6368]">ha</span>
             </p>
           </div>
-          <div className="p-3.5 rounded-md bg-[#F8FAFC] border border-[#E2E8F0]">
-            <p className="text-[11px] font-medium text-[#64748B] uppercase tracking-wider">
+          <div className="p-3.5 rounded-md bg-[#F0F4F9] border border-[#DDE3EA]">
+            <p className="text-[11px] font-medium text-[#5F6368] uppercase tracking-wider">
               Disputes Prioritized
             </p>
-            <p className="text-xl font-semibold text-[#0F172A] tabular-nums mt-1">
+            <p className="text-xl font-semibold text-[#1F1F1F] tabular-nums mt-1">
               {disputesPrioritized}
-              <span className="text-xs font-normal text-[#64748B]">
+              <span className="text-xs font-normal text-[#5F6368]">
                 {" "}
                 ({summary?.high_risk_claims_captured ?? 0} high-risk)
               </span>
             </p>
           </div>
-          <div className="p-3.5 rounded-md bg-[#F8FAFC] border border-[#E2E8F0]">
-            <p className="text-[11px] font-medium text-[#64748B] uppercase tracking-wider">
+          <div className="p-3.5 rounded-md bg-[#F0F4F9] border border-[#DDE3EA]">
+            <p className="text-[11px] font-medium text-[#5F6368] uppercase tracking-wider">
               Verification Value Captured
             </p>
-            <p className="text-xl font-semibold text-[#0F766E] tabular-nums mt-1">
+            <p className="text-xl font-semibold text-[#1A73E8] tabular-nums mt-1">
               {(summary?.area_coverage_pct ?? 0).toFixed(1)}%
             </p>
           </div>
         </div>
 
         {summary?.summary_note && (
-          <p className="text-xs text-[#475569] leading-relaxed">
+          <p className="text-xs text-[#5F6368] leading-relaxed">
             {summary.summary_note}
           </p>
         )}
@@ -222,8 +222,8 @@ export function AuditIntelligencePage({
                 onClick={() => setQueueFilter(f.value)}
                 className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
                   isActive
-                    ? "bg-[#F0FDFA] border-[#0F766E] text-[#0F766E]"
-                    : "bg-white border-[#E2E8F0] text-[#475569] hover:bg-[#F1F5F9]"
+                    ? "bg-[#E8F0FE] border-[#1A73E8] text-[#1A73E8]"
+                    : "bg-white border-[#DDE3EA] text-[#5F6368] hover:bg-[#F0F4F9]"
                 }`}
               >
                 {f.label}
@@ -231,17 +231,17 @@ export function AuditIntelligencePage({
             );
           })}
         </div>
-        {loading && <span className="text-xs text-[#64748B]">Updating queue...</span>}
+        {loading && <span className="text-xs text-[#5F6368]">Updating queue...</span>}
       </div>
 
       {error && (
-        <div className="p-4 rounded-lg bg-[#FFF1F2] border border-[#FECDD3] text-xs text-[#9F1239]">
+        <div className="p-4 rounded-lg bg-[#FCE8E6] border border-[#FAD2CF] text-xs text-[#C5221F]">
           {error}
         </div>
       )}
 
       {inspectToast && (
-        <div className="p-3.5 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-xs text-[#065F46] space-y-0.5">
+        <div className="p-3.5 rounded-lg bg-[#E6F4EA] border border-[#CEEAD6] text-xs text-[#137333] space-y-0.5">
           <p className="font-semibold">{inspectToast.message}</p>
           <p className="font-mono-code text-[11px] break-all">
             SHA-256 Block Hash: {inspectToast.hash}
@@ -272,23 +272,23 @@ export function AuditIntelligencePage({
               setInspectBusy(false);
             }
           }}
-          className="bg-white border border-[#0F766E] rounded-lg p-4 space-y-3"
+          className="bg-white border border-[#1A73E8] rounded-lg p-4 space-y-3"
         >
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-[#0F172A]">
-              Log Field Inspection — <span className="font-mono-code text-[#0F766E]">{inspectTargetId}</span>
+            <h2 className="text-sm font-semibold text-[#1F1F1F]">
+              Log Field Inspection — <span className="font-mono-code text-[#1A73E8]">{inspectTargetId}</span>
             </h2>
             <button
               type="button"
               onClick={() => setInspectTargetId(null)}
-              className="text-xs text-[#64748B] hover:text-[#0F172A] cursor-pointer"
+              className="text-xs text-[#5F6368] hover:text-[#1F1F1F] cursor-pointer"
             >
               Cancel
             </button>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="block text-[11px] font-medium text-[#475569] mb-1">
+              <label className="block text-[11px] font-medium text-[#5F6368] mb-1">
                 Observed Survival (%)
               </label>
               <input
@@ -302,7 +302,7 @@ export function AuditIntelligencePage({
               />
             </div>
             <div className="sm:col-span-2">
-              <label className="block text-[11px] font-medium text-[#475569] mb-1">
+              <label className="block text-[11px] font-medium text-[#5F6368] mb-1">
                 Ground Inspection Notes
               </label>
               <input
@@ -318,7 +318,7 @@ export function AuditIntelligencePage({
           <button
             type="submit"
             disabled={inspectBusy}
-            className="px-3.5 py-1.5 rounded-md bg-[#0F766E] hover:bg-[#115E59] text-white text-xs font-medium cursor-pointer disabled:opacity-50"
+            className="px-3.5 py-1.5 rounded-md bg-[#1A73E8] hover:bg-[#1557B0] text-white text-xs font-medium cursor-pointer disabled:opacity-50"
           >
             {inspectBusy ? "Signing to Ledger..." : "Save Inspection & Sign SHA-256 Block"}
           </button>
@@ -326,11 +326,11 @@ export function AuditIntelligencePage({
       )}
 
       {/* Ranked Audit Queue Table */}
-      <section className="bg-white border border-[#E2E8F0] rounded-lg overflow-hidden">
+      <section className="bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[11px] font-medium text-[#64748B] uppercase tracking-wider">
+              <tr className="bg-[#F0F4F9] border-b border-[#DDE3EA] text-[11px] font-medium text-[#5F6368] uppercase tracking-wider">
                 <th className="py-3 px-4 w-14">Rank</th>
                 <th className="py-3 px-4">Claim &amp; Site</th>
                 <th className="py-3 px-4">Verdict</th>
@@ -340,7 +340,7 @@ export function AuditIntelligencePage({
                 <th className="py-3 px-4">Why Inspect First</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E2E8F0] text-sm">
+            <tbody className="divide-y divide-[#DDE3EA] text-sm">
               {displayedRankedClaims.map((item) => {
                 const isExpanded = expandedId === item.claim_id;
                 const detail = detailCache[item.claim_id];
@@ -350,65 +350,65 @@ export function AuditIntelligencePage({
                   <Fragment key={item.claim_id}>
                     <tr
                       onClick={() => handleToggleRow(item.claim_id)}
-                      className="hover:bg-[#F8FAFC] transition-colors cursor-pointer"
+                      className="hover:bg-[#F0F4F9] transition-colors cursor-pointer"
                     >
-                      <td className="py-3.5 px-4 font-semibold text-[#0F172A] tabular-nums">
+                      <td className="py-3.5 px-4 font-semibold text-[#1F1F1F] tabular-nums">
                         <span className="inline-flex items-center gap-1.5">
                           {isExpanded ? (
-                            <ChevronDown className="w-3.5 h-3.5 text-[#64748B]" />
+                            <ChevronDown className="w-3.5 h-3.5 text-[#5F6368]" />
                           ) : (
-                            <ChevronRight className="w-3.5 h-3.5 text-[#64748B]" />
+                            <ChevronRight className="w-3.5 h-3.5 text-[#5F6368]" />
                           )}
                           #{item.rank}
                         </span>
                       </td>
                       <td className="py-3.5 px-4">
                         <div className="flex items-center gap-2">
-                          <span className="font-medium text-[#0F172A]">{item.project_name}</span>
+                          <span className="font-medium text-[#1F1F1F]">{item.project_name}</span>
                           {(item.pending_uploads_count ?? 0) > 0 && (
-                            <span className="px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-[#FFFBEB] border border-[#FDE68A] text-[#92400E] whitespace-nowrap">
+                            <span className="px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-[#FEF7E0] border border-[#FEEFC3] text-[#B06000] whitespace-nowrap">
                               {item.pending_uploads_count} pending evidence
                             </span>
                           )}
                         </div>
-                        <div className="text-xs text-[#64748B] font-mono-code mt-0.5">
+                        <div className="text-xs text-[#5F6368] font-mono-code mt-0.5">
                           {item.claim_id} · {item.region}
                         </div>
                       </td>
                       <td className="py-3.5 px-4 whitespace-nowrap">
                         <VerdictPill verdict={item.verdict} />
                       </td>
-                      <td className="py-3.5 px-4 text-right tabular-nums text-[#0F172A]">
+                      <td className="py-3.5 px-4 text-right tabular-nums text-[#1F1F1F]">
                         {item.claimed_area_ha.toFixed(2)}
                       </td>
-                      <td className="py-3.5 px-4 text-right tabular-nums text-[#475569]">
+                      <td className="py-3.5 px-4 text-right tabular-nums text-[#5F6368]">
                         {suffPct}%
                       </td>
-                      <td className="py-3.5 px-4 text-right tabular-nums font-semibold text-[#0F172A]">
+                      <td className="py-3.5 px-4 text-right tabular-nums font-semibold text-[#1F1F1F]">
                         {item.priority_score.toFixed(1)}
                       </td>
-                      <td className="py-3.5 px-4 text-xs text-[#475569] max-w-md">
+                      <td className="py-3.5 px-4 text-xs text-[#5F6368] max-w-md">
                         {item.primary_audit_reason}
                       </td>
                     </tr>
 
                     {isExpanded && (
-                      <tr className="bg-[#F8FAFC]">
-                        <td colSpan={7} className="px-6 py-4 border-t border-[#E2E8F0]">
+                      <tr className="bg-[#F0F4F9]">
+                        <td colSpan={7} className="px-6 py-4 border-t border-[#DDE3EA]">
                           <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
                             <div className="space-y-2 max-w-3xl">
-                              <p className="text-xs font-semibold text-[#0F172A] uppercase tracking-wider">
+                              <p className="text-xs font-semibold text-[#1F1F1F] uppercase tracking-wider">
                                 Community Restoration Evidence Summary
                               </p>
                               {detail ? (
                                 <>
-                                  <p className="text-xs text-[#475569] leading-relaxed">
-                                    <span className="font-medium text-[#0F172A]">
+                                  <p className="text-xs text-[#5F6368] leading-relaxed">
+                                    <span className="font-medium text-[#1F1F1F]">
                                       {detail.community_name ?? detail.proponent}
                                     </span>{" "}
                                     ({detail.proponent}) — {detail.verdict_explanation.summary}
                                   </p>
-                                  <p className="text-xs text-[#64748B] tabular-nums">
+                                  <p className="text-xs text-[#5F6368] tabular-nums">
                                     DiD NDVI Effect:{" "}
                                     {detail.statistical_comparison.did_effect_size >= 0 ? "+" : ""}
                                     {detail.statistical_comparison.did_effect_size.toFixed(2)} · GMW
@@ -417,7 +417,7 @@ export function AuditIntelligencePage({
                                   </p>
                                 </>
                               ) : (
-                                <p className="text-xs text-[#64748B]">
+                                <p className="text-xs text-[#5F6368]">
                                   Loading community evidence summary...
                                 </p>
                               )}
@@ -431,7 +431,7 @@ export function AuditIntelligencePage({
                                     e.stopPropagation();
                                     setInspectTargetId(item.claim_id);
                                   }}
-                                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-[#0F766E] text-[#0F766E] hover:bg-[#F0FDFA] text-xs font-medium transition-colors cursor-pointer"
+                                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-[#1A73E8] text-[#1A73E8] hover:bg-[#E8F0FE] text-xs font-medium transition-colors cursor-pointer"
                                 >
                                   <ClipboardCheck className="w-3.5 h-3.5" />
                                   <span>Log Field Inspection</span>
@@ -443,7 +443,7 @@ export function AuditIntelligencePage({
                                   e.stopPropagation();
                                   onOpenVerification(item.claim_id);
                                 }}
-                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[#0F766E] hover:bg-[#115E59] text-white text-xs font-medium transition-colors cursor-pointer"
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[#1A73E8] hover:bg-[#1557B0] text-white text-xs font-medium transition-colors cursor-pointer"
                               >
                                 <span>Inspect in Claim Verification</span>
                                 <ArrowRight className="w-3.5 h-3.5" />

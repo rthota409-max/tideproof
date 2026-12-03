@@ -192,16 +192,16 @@ export function CommunitySubmissionsPage({
   return (
     <div className="max-w-7xl mx-auto px-6 py-6 space-y-6">
       {/* Header & 4 Summary Cards */}
-      <section className="bg-white border border-[#E2E8F0] rounded-lg p-5 space-y-4">
+      <section className="bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <p className="text-[11px] font-semibold text-[#0F766E] uppercase tracking-wider">
+            <p className="text-[11px] font-semibold text-[#1A73E8] uppercase tracking-wider">
               Community Portal — {user.organization}
             </p>
-            <h1 className="text-base font-semibold text-[#0F172A] mt-0.5">
+            <h1 className="text-base font-semibold text-[#1F1F1F] mt-0.5">
               My Submissions
             </h1>
-            <p className="text-xs text-[#64748B] mt-0.5">
+            <p className="text-xs text-[#5F6368] mt-0.5">
               Register your community mangrove plots, upload field photos or notebooks, and track verifier feedback.
             </p>
           </div>
@@ -211,43 +211,43 @@ export function CommunitySubmissionsPage({
               setModalError(null);
               setShowModal(true);
             }}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-[#0F766E] hover:bg-[#115E59] text-white text-xs font-medium transition-colors cursor-pointer self-start"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-[#1A73E8] hover:bg-[#1557B0] text-white text-xs font-medium transition-colors cursor-pointer self-start"
           >
             <Plus className="w-4 h-4" />
             <span>Submit New Claim</span>
           </button>
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 pt-3 border-t border-[#E2E8F0]">
-          <div className="p-3.5 rounded-md bg-[#F8FAFC] border border-[#E2E8F0]">
-            <p className="text-[11px] font-medium text-[#64748B] uppercase tracking-wider">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 pt-3 border-t border-[#DDE3EA]">
+          <div className="p-3.5 rounded-md bg-[#F0F4F9] border border-[#DDE3EA]">
+            <p className="text-[11px] font-medium text-[#5F6368] uppercase tracking-wider">
               My Registered Plots
             </p>
-            <p className="text-xl font-semibold text-[#0F172A] tabular-nums mt-1">
+            <p className="text-xl font-semibold text-[#1F1F1F] tabular-nums mt-1">
               {claims.length}
             </p>
           </div>
-          <div className="p-3.5 rounded-md bg-[#F8FAFC] border border-[#E2E8F0]">
-            <p className="text-[11px] font-medium text-[#64748B] uppercase tracking-wider">
+          <div className="p-3.5 rounded-md bg-[#F0F4F9] border border-[#DDE3EA]">
+            <p className="text-[11px] font-medium text-[#5F6368] uppercase tracking-wider">
               Awaiting More Evidence
             </p>
-            <p className="text-xl font-semibold text-[#92400E] tabular-nums mt-1">
+            <p className="text-xl font-semibold text-[#B06000] tabular-nums mt-1">
               {awaitingEvidenceCount}
             </p>
           </div>
-          <div className="p-3.5 rounded-md bg-[#F8FAFC] border border-[#E2E8F0]">
-            <p className="text-[11px] font-medium text-[#64748B] uppercase tracking-wider">
+          <div className="p-3.5 rounded-md bg-[#F0F4F9] border border-[#DDE3EA]">
+            <p className="text-[11px] font-medium text-[#5F6368] uppercase tracking-wider">
               Uploaded Evidence Files
             </p>
-            <p className="text-xl font-semibold text-[#0F172A] tabular-nums mt-1">
+            <p className="text-xl font-semibold text-[#1F1F1F] tabular-nums mt-1">
               {totalUploadedFiles}
             </p>
           </div>
-          <div className="p-3.5 rounded-md bg-[#F8FAFC] border border-[#E2E8F0]">
-            <p className="text-[11px] font-medium text-[#64748B] uppercase tracking-wider">
+          <div className="p-3.5 rounded-md bg-[#F0F4F9] border border-[#DDE3EA]">
+            <p className="text-[11px] font-medium text-[#5F6368] uppercase tracking-wider">
               Verified by Auditor
             </p>
-            <p className="text-xl font-semibold text-[#0F766E] tabular-nums mt-1">
+            <p className="text-xl font-semibold text-[#1A73E8] tabular-nums mt-1">
               {verifiedByAuditorCount}
             </p>
           </div>
@@ -255,7 +255,7 @@ export function CommunitySubmissionsPage({
       </section>
 
       {toast && (
-        <div className="p-3.5 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-xs text-[#065F46] space-y-0.5">
+        <div className="p-3.5 rounded-lg bg-[#E6F4EA] border border-[#CEEAD6] text-xs text-[#137333] space-y-0.5">
           <p className="font-semibold">{toast.message}</p>
           <p className="font-mono-code text-[11px] break-all">
             SHA-256 Block Hash: {toast.hash}
@@ -264,17 +264,17 @@ export function CommunitySubmissionsPage({
       )}
 
       {pageError && (
-        <div className="p-3.5 rounded-lg bg-[#FFF1F2] border border-[#FECDD3] text-xs text-[#9F1239]">
+        <div className="p-3.5 rounded-lg bg-[#FCE8E6] border border-[#FAD2CF] text-xs text-[#C5221F]">
           {pageError}
         </div>
       )}
 
       {/* My Claims Table */}
-      <section className="bg-white border border-[#E2E8F0] rounded-lg overflow-hidden">
+      <section className="bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[11px] font-medium text-[#64748B] uppercase tracking-wider">
+              <tr className="bg-[#F0F4F9] border-b border-[#DDE3EA] text-[11px] font-medium text-[#5F6368] uppercase tracking-wider">
                 <th className="py-3 px-4">Claim &amp; Site</th>
                 <th className="py-3 px-4">Status</th>
                 <th className="py-3 px-4 text-right">Area (ha)</th>
@@ -283,43 +283,43 @@ export function CommunitySubmissionsPage({
                 <th className="py-3 px-4 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E2E8F0] text-sm">
+            <tbody className="divide-y divide-[#DDE3EA] text-sm">
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="py-6 px-4 text-xs text-[#64748B]">
+                  <td colSpan={6} className="py-6 px-4 text-xs text-[#5F6368]">
                     Loading your community submissions...
                   </td>
                 </tr>
               ) : claims.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-6 px-4 text-xs text-[#64748B]">
+                  <td colSpan={6} className="py-6 px-4 text-xs text-[#5F6368]">
                     No plots registered yet for {user.organization}. Click &ldquo;Submit New Claim&rdquo; above to get started.
                   </td>
                 </tr>
               ) : (
                 claims.map((c) => (
-                  <tr key={c.claim_id} className="hover:bg-[#F8FAFC]">
+                  <tr key={c.claim_id} className="hover:bg-[#F0F4F9]">
                     <td className="py-3.5 px-4">
-                      <div className="font-medium text-[#0F172A]">{c.project_name}</div>
-                      <div className="text-xs text-[#64748B] font-mono-code mt-0.5">
+                      <div className="font-medium text-[#1F1F1F]">{c.project_name}</div>
+                      <div className="text-xs text-[#5F6368] font-mono-code mt-0.5">
                         {c.claim_id} · {c.proponent}
                       </div>
                     </td>
                     <td className="py-3.5 px-4 whitespace-nowrap">
                       <VerdictPill verdict={c.verdict} />
                     </td>
-                    <td className="py-3.5 px-4 text-right tabular-nums text-[#0F172A]">
+                    <td className="py-3.5 px-4 text-right tabular-nums text-[#1F1F1F]">
                       {c.claimed_area_ha.toFixed(2)}
                     </td>
-                    <td className="py-3.5 px-4 text-right tabular-nums text-[#475569]">
+                    <td className="py-3.5 px-4 text-right tabular-nums text-[#5F6368]">
                       {Math.round(c.evidence_sufficiency_score * 100)}%
                     </td>
                     <td className="py-3.5 px-4 text-right tabular-nums text-xs">
-                      <span className="text-[#0F172A] font-medium">
+                      <span className="text-[#1F1F1F] font-medium">
                         {c.total_uploads_count ?? 0}
                       </span>
                       {(c.pending_uploads_count ?? 0) > 0 && (
-                        <span className="ml-1.5 px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#FFFBEB] border border-[#FDE68A] text-[#92400E]">
+                        <span className="ml-1.5 px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#FEF7E0] border border-[#FEEFC3] text-[#B06000]">
                           {c.pending_uploads_count} pending
                         </span>
                       )}
@@ -328,7 +328,7 @@ export function CommunitySubmissionsPage({
                       <button
                         type="button"
                         onClick={() => onSelectClaim(c.claim_id)}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-[#0F766E] text-[#0F766E] hover:bg-[#F0FDFA] text-xs font-medium cursor-pointer"
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-[#1A73E8] text-[#1A73E8] hover:bg-[#E8F0FE] text-xs font-medium cursor-pointer"
                       >
                         <span>Details &amp; Uploads</span>
                         <ArrowRight className="w-3.5 h-3.5" />
@@ -345,21 +345,21 @@ export function CommunitySubmissionsPage({
       {/* Submit New Claim Modal — Zero Raw JSON Trap */}
       {showModal && (
         <div
-          className="fixed inset-0 bg-[#0F172A]/50 z-50 flex items-center justify-center p-4"
+          className="fixed inset-0 bg-[#1F1F1F]/50 z-50 flex items-center justify-center p-4"
           onClick={() => setShowModal(false)}
         >
           <div
-            className="bg-white border border-[#E2E8F0] rounded-lg max-w-2xl w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto"
+            className="bg-white border border-[#DDE3EA] rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_24px_rgba(26,115,232,0.04)] max-w-2xl w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
-              <h2 className="text-base font-semibold text-[#0F172A]">
+            <div className="flex items-center justify-between border-b border-[#DDE3EA] pb-3">
+              <h2 className="text-base font-semibold text-[#1F1F1F]">
                 Submit New Restoration Claim
               </h2>
               <button
                 type="button"
                 onClick={() => setShowModal(false)}
-                className="p-1 rounded hover:bg-[#F1F5F9] text-[#64748B] cursor-pointer"
+                className="p-1 rounded hover:bg-[#F0F4F9] text-[#5F6368] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -368,7 +368,7 @@ export function CommunitySubmissionsPage({
             <form onSubmit={handleCreateClaim} className="space-y-4 text-xs">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-medium text-[#475569] mb-1">Site Name</label>
+                  <label className="block font-medium text-[#5F6368] mb-1">Site Name</label>
                   <input
                     type="text"
                     value={siteName}
@@ -379,7 +379,7 @@ export function CommunitySubmissionsPage({
                   />
                 </div>
                 <div>
-                  <label className="block font-medium text-[#475569] mb-1">Community / SHG</label>
+                  <label className="block font-medium text-[#5F6368] mb-1">Community / SHG</label>
                   <input
                     type="text"
                     value={communityName}
@@ -389,7 +389,7 @@ export function CommunitySubmissionsPage({
                   />
                 </div>
                 <div>
-                  <label className="block font-medium text-[#475569] mb-1">Organization</label>
+                  <label className="block font-medium text-[#5F6368] mb-1">Organization</label>
                   <input
                     type="text"
                     value={orgName}
@@ -399,7 +399,7 @@ export function CommunitySubmissionsPage({
                   />
                 </div>
                 <div>
-                  <label className="block font-medium text-[#475569] mb-1">
+                  <label className="block font-medium text-[#5F6368] mb-1">
                     Claimed Planting Date
                   </label>
                   <input
@@ -409,12 +409,12 @@ export function CommunitySubmissionsPage({
                     className="w-full px-3 py-1.5 rounded border border-[#CBD5E1] tabular-nums"
                     required
                   />
-                  <p className="text-[10px] text-[#64748B] mt-1">
+                  <p className="text-[10px] text-[#5F6368] mt-1">
                     Plots planted &lt; 14 months ago automatically receive Not Yet Verifiable (optical age limit).
                   </p>
                 </div>
                 <div>
-                  <label className="block font-medium text-[#475569] mb-1">Area (hectares)</label>
+                  <label className="block font-medium text-[#5F6368] mb-1">Area (hectares)</label>
                   <input
                     type="number"
                     step="0.01"
@@ -426,7 +426,7 @@ export function CommunitySubmissionsPage({
                   />
                 </div>
                 <div>
-                  <label className="block font-medium text-[#475569] mb-1">Sapling Count</label>
+                  <label className="block font-medium text-[#5F6368] mb-1">Sapling Count</label>
                   <input
                     type="number"
                     min="50"
@@ -439,10 +439,10 @@ export function CommunitySubmissionsPage({
               </div>
 
               {/* Interactive Map Area Picker + Coastal Zone Presets + Simple Lat/Lon */}
-              <div className="p-3 rounded-md bg-[#F8FAFC] border border-[#E2E8F0] space-y-3">
+              <div className="p-3 rounded-md bg-[#F0F4F9] border border-[#DDE3EA] space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-medium text-[#0F172A] inline-flex items-center gap-1">
-                    <MapPin className="w-3.5 h-3.5 text-[#0F766E]" />
+                  <span className="font-medium text-[#1F1F1F] inline-flex items-center gap-1">
+                    <MapPin className="w-3.5 h-3.5 text-[#1A73E8]" />
                     <span>Select Plot Area on Map (Pichavaram Estuary)</span>
                   </span>
                   <div className="flex flex-wrap gap-1.5">
@@ -454,7 +454,7 @@ export function CommunitySubmissionsPage({
                           setCenterLat(preset.lat);
                           setCenterLon(preset.lon);
                         }}
-                        className="px-2 py-0.5 rounded border border-[#CBD5E1] bg-white hover:border-[#0F766E] hover:text-[#0F766E] text-[11px] cursor-pointer"
+                        className="px-2 py-0.5 rounded border border-[#CBD5E1] bg-white hover:border-[#1A73E8] hover:text-[#1A73E8] text-[11px] cursor-pointer"
                       >
                         {preset.label}
                       </button>
@@ -486,7 +486,7 @@ export function CommunitySubmissionsPage({
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-medium text-[#475569] mb-1">Center Latitude</label>
+                    <label className="block font-medium text-[#5F6368] mb-1">Center Latitude</label>
                     <input
                       type="number"
                       step="0.0001"
@@ -496,7 +496,7 @@ export function CommunitySubmissionsPage({
                     />
                   </div>
                   <div>
-                    <label className="block font-medium text-[#475569] mb-1">Center Longitude</label>
+                    <label className="block font-medium text-[#5F6368] mb-1">Center Longitude</label>
                     <input
                       type="number"
                       step="0.0001"
@@ -510,11 +510,11 @@ export function CommunitySubmissionsPage({
 
               {/* Optional .geojson Boundary Upload + Optional Initial Photo/Notebook */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="p-3 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] space-y-1">
-                  <label className="block font-medium text-[#475569]">
+                <div className="p-3 rounded-md border border-[#DDE3EA] bg-[#F0F4F9] space-y-1">
+                  <label className="block font-medium text-[#5F6368]">
                     Optional Boundary (.geojson)
                   </label>
-                  <label className="inline-flex items-center gap-1.5 text-[#0F766E] font-medium cursor-pointer hover:underline">
+                  <label className="inline-flex items-center gap-1.5 text-[#1A73E8] font-medium cursor-pointer hover:underline">
                     <Upload className="w-3.5 h-3.5" />
                     <span>{boundaryFile ? boundaryFile.name : "Choose .geojson file"}</span>
                     <input
@@ -526,11 +526,11 @@ export function CommunitySubmissionsPage({
                   </label>
                 </div>
 
-                <div className="p-3 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] space-y-1">
-                  <label className="block font-medium text-[#475569]">
+                <div className="p-3 rounded-md border border-[#DDE3EA] bg-[#F0F4F9] space-y-1">
+                  <label className="block font-medium text-[#5F6368]">
                     Optional Field Photo / Notebook
                   </label>
-                  <label className="inline-flex items-center gap-1.5 text-[#0F766E] font-medium cursor-pointer hover:underline">
+                  <label className="inline-flex items-center gap-1.5 text-[#1A73E8] font-medium cursor-pointer hover:underline">
                     <Upload className="w-3.5 h-3.5" />
                     <span>{initialProofFile ? initialProofFile.name : "Attach initial proof"}</span>
                     <input
@@ -544,7 +544,7 @@ export function CommunitySubmissionsPage({
               </div>
 
               <div>
-                <label className="block font-medium text-[#475569] mb-1">Community Notes</label>
+                <label className="block font-medium text-[#5F6368] mb-1">Community Notes</label>
                 <input
                   type="text"
                   value={notes}
@@ -557,23 +557,23 @@ export function CommunitySubmissionsPage({
 
               {/* In-modal error display (never hidden behind overlay) */}
               {modalError && (
-                <div className="p-2.5 rounded-md bg-[#FFF1F2] border border-[#FECDD3] text-xs text-[#9F1239]">
+                <div className="p-2.5 rounded-md bg-[#FCE8E6] border border-[#FAD2CF] text-xs text-[#C5221F]">
                   {modalError}
                 </div>
               )}
 
-              <div className="flex justify-end gap-2 pt-2 border-t border-[#E2E8F0]">
+              <div className="flex justify-end gap-2 pt-2 border-t border-[#DDE3EA]">
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="px-4 py-2 rounded border border-[#CBD5E1] text-[#475569] hover:bg-[#F8FAFC] cursor-pointer"
+                  className="px-4 py-2 rounded border border-[#CBD5E1] text-[#5F6368] hover:bg-[#F0F4F9] cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-4 py-2 rounded bg-[#0F766E] hover:bg-[#115E59] text-white font-medium cursor-pointer disabled:opacity-50"
+                  className="px-4 py-2 rounded bg-[#1A73E8] hover:bg-[#1557B0] text-white font-medium cursor-pointer disabled:opacity-50"
                 >
                   {submitting ? "Registering & Hashing..." : "Submit Claim"}
                 </button>
