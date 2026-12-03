@@ -84,7 +84,7 @@ export function ClaimVerificationPage({
   const [actionToast, setActionToast] = useState<{ message: string; hash: string } | null>(null);
   const [pendingOnlyFilter, setPendingOnlyFilter] = useState<boolean>(false);
 
-  const canSubmitEvidence = userRole === "community_user" || userRole === "verifier_buyer";
+  const canSubmitEvidence = userRole === "community_user";
   const isAuditor = userRole === "verifier_buyer";
   const isCommunity = userRole === "community_user";
 
