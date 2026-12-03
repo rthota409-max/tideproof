@@ -3,6 +3,10 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from backend.routers.audit import router as audit_router
+from backend.routers.claims import router as claims_router
+from backend.routers.layers import router as layers_router
+
 app = FastAPI(
     title="TideProof API",
     description="Evidence-driven mangrove restoration verification and audit intelligence platform.",
@@ -11,11 +15,15 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=["http://localhost:5173"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(claims_router)
+app.include_router(layers_router)
+app.include_router(audit_router)
 
 
 @app.get("/health")

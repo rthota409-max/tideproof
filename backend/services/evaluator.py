@@ -1,0 +1,96 @@
+"""End-to-end claim evaluation pipeline reading from SQLite."""
+
+from __future__ import annotations
+
+import json
+from collections import defaultdict
+from pathlib import Path
+from typing import Any
+
+from backend.database import get_connection
+from backend.services.audit import compute_audit_priority
+from backend.services.counterfactual import run_counterfactual_analysis
+from backend.services.spatial import detect_overlaps, evaluate_gmw_baseline, get_centroid
+from backend.services.sufficiency import evaluate_sufficiency
+from backend.services.verdict import evaluate_verdict
+
+
+def evaluate_all_claims(db_path: Path | None = None) -> list[dict[str, Any]]:
+    """Load claims, time series, and GMW baseline from SQLite and evaluate every claim."""
+    with get_connection(db_path) as conn:
+        claim_rows = [dict(r) for r in conn.execute("SELECT * FROM claims ORDER BY id").fetchall()]
+        ts_all = [dict(r) for r in conn.execute("SELECT * FROM time_series ORDER BY claim_id, date").fetchall()]
+        gmw_rows = [dict(r) for r in conn.execute("SELECT * FROM gmw_baseline ORDER BY id").fetchall()]
+
+    ts_by_claim: dict[int, list[dict[str, Any]]] = defaultdict(list)
+    for row in ts_all:
+        ts_by_claim[int(row["claim_id"])].append(row)
+
+    overlap_map = detect_overlaps(claim_rows)
+    evaluated: list[dict[str, Any]] = []
+
+    for claim in claim_rows:
+        code = claim["claim_code"]
+        overlap_info = overlap_map[code]
+        gmw_eval = evaluate_gmw_baseline(claim, gmw_rows=gmw_rows)
+        sufficiency = evaluate_sufficiency(claim)
+        counterfactual = run_counterfactual_analysis(claim, ts_by_claim[int(claim["id"])])
+        verdict_info = evaluate_verdict(claim, overlap_info, gmw_eval, sufficiency, counterfactual)
+        priority_score, audit_reason = compute_audit_priority(
+            claim,
+            verdict_info["verdict"],
+            sufficiency,
+            overlap_info,
+            gmw_eval,
+            counterfactual,
+        )
+
+        planting_year = int(claim["claimed_planting_date"][:4])
+        geometry = json.loads(claim["geometry_geojson"])
+        centroid = get_centroid(geometry)
+
+        evaluated.append(
+            {
+                "claim_id": code,
+                "project_name": claim["site_name"],
+                "proponent": claim["organization_name"],
+                "community_name": claim["community_name"],
+                "region": claim["region"],
+                "claimed_area_ha": round(float(claim["area_hectares"]), 2),
+                "planting_year": planting_year,
+                "claimed_planting_date": claim["claimed_planting_date"],
+                "verdict": verdict_info["verdict"],
+                "evidence_sufficiency_score": sufficiency["evidence_sufficiency_score"],
+                "evidence_sufficiency_score_100": sufficiency["score_0_100"],
+                "overlap_ids": overlap_info["overlap_ids"],
+                "priority_score": priority_score,
+                "primary_audit_reason": audit_reason,
+                "centroid": centroid,
+                "geometry": geometry,
+                "time_series": counterfactual["time_series"],
+                "statistical_comparison": {
+                    "matched_control_count": counterfactual["matched_control_count"],
+                    "pre_planting_ndvi_delta": counterfactual["pre_planting_ndvi_delta"],
+                    "post_planting_ndvi_delta": counterfactual["post_planting_ndvi_delta"],
+                    "ndvi_slope_per_year": counterfactual["ndvi_slope_per_year"],
+                    "control_slope_per_year": counterfactual["control_slope_per_year"],
+                    "did_effect_size": counterfactual["did_effect_size"],
+                    "delta_claim": counterfactual["delta_claim"],
+                    "delta_controls_mean": counterfactual["delta_controls_mean"],
+                    "delta_controls_std": counterfactual["delta_controls_std"],
+                    "z_score": counterfactual["z_score"],
+                    "percentile_rank": counterfactual["percentile_rank"],
+                    "p_value": counterfactual["p_value"],
+                    "gmw_baseline_overlap_pct": gmw_eval["gmw_baseline_overlap_pct"],
+                },
+                "sufficiency_breakdown": {
+                    **sufficiency["breakdown"],
+                    "score_0_100": sufficiency["score_0_100"],
+                    "explanations": sufficiency["explanations"],
+                },
+                "verdict_explanation": verdict_info["verdict_explanation"],
+                "indicative_carbon": verdict_info["indicative_carbon"],
+            }
+        )
+
+    return evaluated
