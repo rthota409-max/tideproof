@@ -3,6 +3,7 @@ import { ArrowRight, MapPin, Plus, Upload, X } from "lucide-react";
 import { createClaim, fetchClaims, uploadClaimFile } from "../api/client";
 import type { AuthUser, ClaimSummary } from "../types/tideproof";
 import { VerdictPill } from "../components/VerdictPill";
+import { MapAreaPicker } from "../components/MapAreaPicker";
 
 interface CommunitySubmissionsPageProps {
   user: AuthUser;
@@ -34,6 +35,7 @@ export function CommunitySubmissionsPage({
   const [saplingCount, setSaplingCount] = useState<string>("14000");
   const [centerLat, setCenterLat] = useState<string>("11.4295");
   const [centerLon, setCenterLon] = useState<string>("79.7865");
+  const [drawnGeometry, setDrawnGeometry] = useState<Record<string, unknown> | null>(null);
   const [boundaryFile, setBoundaryFile] = useState<File | null>(null);
   const [initialProofFile, setInitialProofFile] = useState<File | null>(null);
   const [notes, setNotes] = useState<string>("");
@@ -95,7 +97,7 @@ export function CommunitySubmissionsPage({
     try {
       setSubmitting(true);
 
-      let parsedGeom: Record<string, unknown> | null = null;
+      let parsedGeom: Record<string, unknown> | null = drawnGeometry;
       if (boundaryFile) {
         try {
           const text = await boundaryFile.text();
@@ -167,6 +169,7 @@ export function CommunitySubmissionsPage({
       setShowModal(false);
       setSiteName("");
       setNotes("");
+      setDrawnGeometry(null);
       setBoundaryFile(null);
       setInitialProofFile(null);
       setModalError(null);
@@ -346,7 +349,7 @@ export function CommunitySubmissionsPage({
           onClick={() => setShowModal(false)}
         >
           <div
-            className="bg-white border border-[#E2E8F0] rounded-lg max-w-xl w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto"
+            className="bg-white border border-[#E2E8F0] rounded-lg max-w-2xl w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
@@ -432,12 +435,12 @@ export function CommunitySubmissionsPage({
                 </div>
               </div>
 
-              {/* Coastal Zone Presets + Simple Lat/Lon */}
-              <div className="p-3 rounded-md bg-[#F8FAFC] border border-[#E2E8F0] space-y-2.5">
+              {/* Interactive Map Area Picker + Coastal Zone Presets + Simple Lat/Lon */}
+              <div className="p-3 rounded-md bg-[#F8FAFC] border border-[#E2E8F0] space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-medium text-[#0F172A] inline-flex items-center gap-1">
                     <MapPin className="w-3.5 h-3.5 text-[#0F766E]" />
-                    <span>Plot Location (Pichavaram Estuary)</span>
+                    <span>Select Plot Area on Map (Pichavaram Estuary)</span>
                   </span>
                   <div className="flex flex-wrap gap-1.5">
                     {COASTAL_ZONE_PRESETS.map((preset) => (
@@ -455,6 +458,29 @@ export function CommunitySubmissionsPage({
                     ))}
                   </div>
                 </div>
+
+                <MapAreaPicker
+                  centerLat={Number(centerLat) || 11.4295}
+                  centerLon={Number(centerLon) || 79.7865}
+                  areaHa={Number(areaHa) || 8.5}
+                  existingClaims={claims}
+                  drawnGeometry={drawnGeometry}
+                  onCenterChange={(lat, lon) => {
+                    setCenterLat(lat.toFixed(5));
+                    setCenterLon(lon.toFixed(5));
+                  }}
+                  onDrawnPolygonChange={(geom, computedAreaHa, centroid) => {
+                    setDrawnGeometry(geom);
+                    if (computedAreaHa !== undefined) {
+                      setAreaHa(String(computedAreaHa));
+                    }
+                    if (centroid) {
+                      setCenterLon(String(centroid[0]));
+                      setCenterLat(String(centroid[1]));
+                    }
+                  }}
+                />
+
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block font-medium text-[#475569] mb-1">Center Latitude</label>
