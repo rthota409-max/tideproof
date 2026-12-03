@@ -1,0 +1,317 @@
+import { Fragment, useEffect, useMemo, useState } from "react";
+import { ArrowRight, ChevronDown, ChevronRight, SlidersHorizontal } from "lucide-react";
+import { fetchClaimDetail, prioritizeAudits } from "../api/client";
+import type { AuditPrioritizeResponse, ClaimDetail, Verdict } from "../types/tideproof";
+import { VerdictPill } from "../components/VerdictPill";
+
+interface AuditIntelligencePageProps {
+  onOpenVerification: (claimId: string) => void;
+}
+
+type QueueFilter = "ALL_PRIORITY" | "DISPUTED" | "NOT YET VERIFIABLE" | "CONTRADICTED";
+
+const QUEUE_FILTERS: Array<{ value: QueueFilter; label: string }> = [
+  { value: "ALL_PRIORITY", label: "All Priority Queue" },
+  { value: "DISPUTED", label: "Disputed" },
+  { value: "NOT YET VERIFIABLE", label: "Not Yet Verifiable" },
+  { value: "CONTRADICTED", label: "Contradicted" },
+];
+
+export function AuditIntelligencePage({ onOpenVerification }: AuditIntelligencePageProps) {
+  const [budgetCount, setBudgetCount] = useState<number>(6);
+  const [queueFilter, setQueueFilter] = useState<QueueFilter>("ALL_PRIORITY");
+  const [data, setData] = useState<AuditPrioritizeResponse | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [detailCache, setDetailCache] = useState<Record<string, ClaimDetail>>({});
+
+  useEffect(() => {
+    let cancelled = false;
+    async function loadQueue() {
+      try {
+        setLoading(true);
+        const verdicts: Verdict[] =
+          queueFilter === "ALL_PRIORITY"
+            ? ["CONTRADICTED", "DISPUTED", "NOT YET VERIFIABLE", "CONSISTENT"]
+            : [queueFilter];
+        const res = await prioritizeAudits({
+          budget_count: budgetCount,
+          filters: { verdicts },
+        });
+        if (!cancelled) {
+          setData(res);
+          setError(null);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : "Failed to compute audit queue");
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+    loadQueue();
+    return () => {
+      cancelled = true;
+    };
+  }, [budgetCount, queueFilter]);
+
+  const handleToggleRow = async (claimId: string) => {
+    if (expandedId === claimId) {
+      setExpandedId(null);
+      return;
+    }
+    setExpandedId(claimId);
+    if (!detailCache[claimId]) {
+      try {
+        const detail = await fetchClaimDetail(claimId);
+        setDetailCache((prev) => ({ ...prev, [claimId]: detail }));
+      } catch {
+        // Keep row expandable even if detail fails
+      }
+    }
+  };
+
+  const disputesPrioritized = useMemo(() => {
+    if (!data) return 0;
+    return data.ranked_claims.filter((c) => c.verdict === "DISPUTED").length;
+  }, [data]);
+
+  const summary = data?.verification_value_summary;
+
+  return (
+    <div className="max-w-7xl mx-auto px-6 py-6 space-y-6">
+      {/* Audit Budget Simulator */}
+      <section className="bg-white border border-[#E2E8F0] rounded-lg p-5 space-y-5">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2">
+              <SlidersHorizontal className="w-4 h-4 text-[#0F766E]" />
+              <h1 className="text-base font-semibold text-[#0F172A]">
+                Audit Budget Simulator
+              </h1>
+            </div>
+            <p className="text-xs text-[#64748B] mt-0.5">
+              Optimize finite field inspection capacity across risk, disputed boundaries, and area at stake.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-4 min-w-[280px]">
+            <label htmlFor="budget-slider" className="text-xs font-medium text-[#475569] whitespace-nowrap">
+              Field Inspection Budget:
+            </label>
+            <input
+              id="budget-slider"
+              type="range"
+              min={1}
+              max={20}
+              value={budgetCount}
+              onChange={(e) => setBudgetCount(Number(e.target.value))}
+              className="w-full accent-[#0F766E] cursor-pointer"
+            />
+            <span className="px-2.5 py-1 rounded-md bg-[#F0FDFA] border border-[#0F766E]/30 text-xs font-semibold text-[#0F766E] tabular-nums whitespace-nowrap">
+              {budgetCount} {budgetCount === 1 ? "site" : "sites"}
+            </span>
+          </div>
+        </div>
+
+        {/* Compact Live KPI Strip */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 pt-4 border-t border-[#E2E8F0]">
+          <div className="p-3.5 rounded-md bg-[#F8FAFC] border border-[#E2E8F0]">
+            <p className="text-[11px] font-medium text-[#64748B] uppercase tracking-wider">
+              Selected Inspections
+            </p>
+            <p className="text-xl font-semibold text-[#0F172A] tabular-nums mt-1">
+              {data?.ranked_claims.length ?? 0}
+              <span className="text-xs font-normal text-[#64748B]">
+                {" "}
+                / {data?.total_eligible_claims ?? 0} eligible
+              </span>
+            </p>
+          </div>
+          <div className="p-3.5 rounded-md bg-[#F8FAFC] border border-[#E2E8F0]">
+            <p className="text-[11px] font-medium text-[#64748B] uppercase tracking-wider">
+              Area Covered
+            </p>
+            <p className="text-xl font-semibold text-[#0F172A] tabular-nums mt-1">
+              {(summary?.selected_area_ha ?? 0).toFixed(1)}{" "}
+              <span className="text-xs font-normal text-[#64748B]">ha</span>
+            </p>
+          </div>
+          <div className="p-3.5 rounded-md bg-[#F8FAFC] border border-[#E2E8F0]">
+            <p className="text-[11px] font-medium text-[#64748B] uppercase tracking-wider">
+              Disputes Prioritized
+            </p>
+            <p className="text-xl font-semibold text-[#0F172A] tabular-nums mt-1">
+              {disputesPrioritized}
+              <span className="text-xs font-normal text-[#64748B]">
+                {" "}
+                ({summary?.high_risk_claims_captured ?? 0} high-risk)
+              </span>
+            </p>
+          </div>
+          <div className="p-3.5 rounded-md bg-[#F8FAFC] border border-[#E2E8F0]">
+            <p className="text-[11px] font-medium text-[#64748B] uppercase tracking-wider">
+              Verification Value Captured
+            </p>
+            <p className="text-xl font-semibold text-[#0F766E] tabular-nums mt-1">
+              {(summary?.area_coverage_pct ?? 0).toFixed(1)}%
+            </p>
+          </div>
+        </div>
+
+        {summary?.summary_note && (
+          <p className="text-xs text-[#475569] leading-relaxed">
+            {summary.summary_note}
+          </p>
+        )}
+      </section>
+
+      {/* Filter Pills */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-2">
+          {QUEUE_FILTERS.map((f) => {
+            const isActive = queueFilter === f.value;
+            return (
+              <button
+                key={f.value}
+                type="button"
+                onClick={() => setQueueFilter(f.value)}
+                className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
+                  isActive
+                    ? "bg-[#F0FDFA] border-[#0F766E] text-[#0F766E]"
+                    : "bg-white border-[#E2E8F0] text-[#475569] hover:bg-[#F1F5F9]"
+                }`}
+              >
+                {f.label}
+              </button>
+            );
+          })}
+        </div>
+        {loading && <span className="text-xs text-[#64748B]">Updating queue...</span>}
+      </div>
+
+      {error && (
+        <div className="p-4 rounded-lg bg-[#FFF1F2] border border-[#FECDD3] text-xs text-[#9F1239]">
+          {error}
+        </div>
+      )}
+
+      {/* Ranked Audit Queue Table */}
+      <section className="bg-white border border-[#E2E8F0] rounded-lg overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[11px] font-medium text-[#64748B] uppercase tracking-wider">
+                <th className="py-3 px-4 w-14">Rank</th>
+                <th className="py-3 px-4">Claim &amp; Site</th>
+                <th className="py-3 px-4">Verdict</th>
+                <th className="py-3 px-4 text-right">Area (ha)</th>
+                <th className="py-3 px-4 text-right">Sufficiency</th>
+                <th className="py-3 px-4 text-right">Priority</th>
+                <th className="py-3 px-4">Why Inspect First</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#E2E8F0] text-sm">
+              {(data?.ranked_claims ?? []).map((item) => {
+                const isExpanded = expandedId === item.claim_id;
+                const detail = detailCache[item.claim_id];
+                const suffPct = Math.round(item.evidence_sufficiency_score * 100);
+
+                return (
+                  <Fragment key={item.claim_id}>
+                    <tr
+                      onClick={() => handleToggleRow(item.claim_id)}
+                      className="hover:bg-[#F8FAFC] transition-colors cursor-pointer"
+                    >
+                      <td className="py-3.5 px-4 font-semibold text-[#0F172A] tabular-nums">
+                        <span className="inline-flex items-center gap-1.5">
+                          {isExpanded ? (
+                            <ChevronDown className="w-3.5 h-3.5 text-[#64748B]" />
+                          ) : (
+                            <ChevronRight className="w-3.5 h-3.5 text-[#64748B]" />
+                          )}
+                          #{item.rank}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <div className="font-medium text-[#0F172A]">{item.project_name}</div>
+                        <div className="text-xs text-[#64748B] font-mono-code mt-0.5">
+                          {item.claim_id} · {item.region}
+                        </div>
+                      </td>
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        <VerdictPill verdict={item.verdict} />
+                      </td>
+                      <td className="py-3.5 px-4 text-right tabular-nums text-[#0F172A]">
+                        {item.claimed_area_ha.toFixed(2)}
+                      </td>
+                      <td className="py-3.5 px-4 text-right tabular-nums text-[#475569]">
+                        {suffPct}%
+                      </td>
+                      <td className="py-3.5 px-4 text-right tabular-nums font-semibold text-[#0F172A]">
+                        {item.priority_score.toFixed(1)}
+                      </td>
+                      <td className="py-3.5 px-4 text-xs text-[#475569] max-w-md">
+                        {item.primary_audit_reason}
+                      </td>
+                    </tr>
+
+                    {isExpanded && (
+                      <tr className="bg-[#F8FAFC]">
+                        <td colSpan={7} className="px-6 py-4 border-t border-[#E2E8F0]">
+                          <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+                            <div className="space-y-2 max-w-3xl">
+                              <p className="text-xs font-semibold text-[#0F172A] uppercase tracking-wider">
+                                Community Restoration Evidence Summary
+                              </p>
+                              {detail ? (
+                                <>
+                                  <p className="text-xs text-[#475569] leading-relaxed">
+                                    <span className="font-medium text-[#0F172A]">
+                                      {detail.community_name ?? detail.proponent}
+                                    </span>{" "}
+                                    ({detail.proponent}) — {detail.verdict_explanation.summary}
+                                  </p>
+                                  <p className="text-xs text-[#64748B] tabular-nums">
+                                    DiD NDVI Effect:{" "}
+                                    {detail.statistical_comparison.did_effect_size >= 0 ? "+" : ""}
+                                    {detail.statistical_comparison.did_effect_size.toFixed(2)} · GMW
+                                    Pre-Restoration Cover:{" "}
+                                    {detail.statistical_comparison.gmw_baseline_overlap_pct.toFixed(1)}%
+                                  </p>
+                                </>
+                              ) : (
+                                <p className="text-xs text-[#64748B]">
+                                  Loading community evidence summary...
+                                </p>
+                              )}
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onOpenVerification(item.claim_id);
+                              }}
+                              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[#0F766E] hover:bg-[#115E59] text-white text-xs font-medium transition-colors cursor-pointer shrink-0 self-start"
+                            >
+                              <span>Inspect in Claim Verification</span>
+                              <ArrowRight className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  );
+}

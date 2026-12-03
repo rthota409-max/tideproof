@@ -21,24 +21,25 @@ const VERDICT_FILTERS: Array<{ value: "ALL" | Verdict; label: string }> = [
 const LIGHT_BASEMAP_STYLE: maplibregl.StyleSpecification = {
   version: 8,
   sources: {
-    "carto-positron": {
+    "osm-light": {
       type: "raster",
-      tiles: [
-        "https://a.basemaps.cartocdn.com/light_all/{z}/{x}/{y}@2x.png",
-        "https://b.basemaps.cartocdn.com/light_all/{z}/{x}/{y}@2x.png",
-        "https://c.basemaps.cartocdn.com/light_all/{z}/{x}/{y}@2x.png",
-      ],
+      tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
       tileSize: 256,
-      attribution: "&copy; OpenStreetMap contributors &copy; CARTO",
+      attribution: "&copy; OpenStreetMap contributors",
     },
   },
   layers: [
     {
-      id: "carto-positron-layer",
+      id: "osm-light-layer",
       type: "raster",
-      source: "carto-positron",
+      source: "osm-light",
       minzoom: 0,
       maxzoom: 19,
+      paint: {
+        "raster-saturation": -0.65,
+        "raster-brightness-min": 0.18,
+        "raster-contrast": -0.15,
+      },
     },
   ],
 };
