@@ -349,7 +349,11 @@ export function ClaimVerificationPage({
             <div className="flex items-center gap-1.5 shrink-0">
               <VerdictPill verdict={detail.verdict} />
               <DataOriginTag kind="Inferred" />
-              {detail.stac_metadata ? (
+              {detail.data_origin === "real_sentinel2" ? (
+                <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-[#F0FDFA] border border-[#99F6E4] text-[#0F766E]">
+                  Real Sentinel-2 L2A
+                </span>
+              ) : detail.stac_metadata ? (
                 <span
                   title={`Verified Element84 STAC Scene: ${detail.stac_metadata.scene_id} (${detail.stac_metadata.acquisition_date}) | ${detail.stac_metadata.gmw_citation}`}
                   className="px-2 py-0.5 rounded text-[10px] font-medium bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46]"
@@ -1062,6 +1066,33 @@ export function ClaimVerificationPage({
               ))}
             </div>
           </section>
+
+          {/* Satellite Provenance (Rasterio) — shown for real_sentinel2 claims */}
+          {detail.data_origin === "real_sentinel2" && (detail.scene_ids?.length ?? 0) > 0 && (
+            <section className="bg-white border border-[#99F6E4] rounded-lg p-5 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold text-[#0F172A]">
+                  Satellite Provenance (Rasterio)
+                </h2>
+                <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-[#F0FDFA] text-[#0F766E] border border-[#99F6E4]">
+                  {detail.scene_ids!.length} L2A Scenes
+                </span>
+              </div>
+              <p className="text-[11px] text-[#475569]">
+                Bands processed: <span className="font-mono-code font-medium">B03, B04, B08, B11, SCL</span> (Element84 EarthSearch STAC).
+              </p>
+              <div className="max-h-40 overflow-y-auto divide-y divide-[#E2E8F0] border border-[#E2E8F0] rounded text-[11px]">
+                {detail.scene_ids!.map((s) => (
+                  <div key={s.scene_id} className="px-2.5 py-1.5 flex items-center justify-between gap-2">
+                    <span className="font-mono-code text-[#0F172A] truncate">{s.scene_id}</span>
+                    <span className="text-[#64748B] tabular-nums shrink-0">
+                      {s.acquisition_date} ({s.cloud_cover_pct.toFixed(1)}%)
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
 
           {/* Baseline & Overlap Check */}
           <section className="bg-white border border-[#E2E8F0] rounded-lg p-5 space-y-3">

@@ -56,11 +56,15 @@ def run_counterfactual_analysis(
 ) -> dict[str, Any]:
     """Match claim against closest coastal control patches and compute DiD statistics."""
     planting_ym = claim["claimed_planting_date"][:7]
+    claim_origin = claim.get("data_origin", "synthetic")
 
     claim_pts: list[dict[str, Any]] = []
     controls: dict[str, list[dict[str, Any]]] = defaultdict(list)
 
     for row in ts_rows:
+        row_origin = row.get("data_origin", "synthetic")
+        if row_origin != claim_origin:
+            continue
         if row["plot_type"] == "claim":
             claim_pts.append(row)
         elif row["plot_type"] == "control_pool" and row["control_id"]:

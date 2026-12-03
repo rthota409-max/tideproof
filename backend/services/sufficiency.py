@@ -79,16 +79,19 @@ def evaluate_sufficiency(
         cloud_pts = min(25.0, 10.0 + clear_ratio * 15.0)
         cloud_msg = f"Cloud cover is low-to-moderate ({cloud_pct:.1f}%), yielding clear optical composites."
 
-    # 4. Valid observation count (out of 32 quarters 2018-2025)
-    obs_ratio = min(1.0, obs_count / 32.0)
-    if obs_count < MIN_OBSERVATIONS:
+    # 4. Valid observation count
+    is_real_s2 = claim.get("data_origin") == "real_sentinel2"
+    min_obs = 8 if is_real_s2 else MIN_OBSERVATIONS
+    denom_obs = 14.0 if is_real_s2 else 32.0
+    obs_ratio = min(1.0, obs_count / denom_obs)
+    if obs_count < min_obs:
         obs_pts = max(3.0, obs_ratio * 20.0)
         obs_msg = (
-            f"Only {obs_count} valid quarterly observations available (minimum {MIN_OBSERVATIONS} required)."
+            f"Only {obs_count} valid observations available (minimum {min_obs} required)."
         )
     else:
         obs_pts = min(25.0, 12.0 + obs_ratio * 13.0)
-        obs_msg = f"{obs_count} valid quarterly Sentinel-2 observations support stable trend estimation."
+        obs_msg = f"{obs_count} valid Sentinel-2 observations support stable trend estimation."
 
     raw_score = size_pts + age_pts + cloud_pts + obs_pts
     # Hard gate cap: if any critical observability criterion fails, keep score below threshold (55)
@@ -96,7 +99,7 @@ def evaluate_sufficiency(
         age_months < MIN_AGE_MONTHS
         or area_ha < MIN_PLOT_HECTARES
         or cloud_pct > MAX_CLOUD_COVER_PCT
-        or obs_count < MIN_OBSERVATIONS
+        or obs_count < min_obs
     )
     score_0_100 = round(min(raw_score, 52.0) if gate_failed else min(raw_score, 100.0), 1)
     score_normalized = round(score_0_100 / 100.0, 2)

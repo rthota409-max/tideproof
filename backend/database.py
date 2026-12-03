@@ -23,7 +23,9 @@ CREATE TABLE IF NOT EXISTS claims (
     cloud_cover_pct REAL NOT NULL,
     observation_count INTEGER NOT NULL,
     community_notes TEXT NOT NULL,
-    owner_username TEXT
+    owner_username TEXT,
+    data_origin TEXT NOT NULL DEFAULT 'synthetic',
+    scene_ids_json TEXT
 );
 
 CREATE TABLE IF NOT EXISTS time_series (
@@ -35,6 +37,7 @@ CREATE TABLE IF NOT EXISTS time_series (
     ndvi REAL NOT NULL,
     mndwi REAL NOT NULL,
     valid_pixel_ratio REAL NOT NULL DEFAULT 0.90,
+    data_origin TEXT NOT NULL DEFAULT 'synthetic',
     FOREIGN KEY (claim_id) REFERENCES claims(id) ON DELETE CASCADE
 );
 
@@ -154,6 +157,15 @@ def init_db(db_path: Path | None = None, reset: bool = False) -> Path:
                 """
             )
         conn.executescript(SCHEMA_SQL)
+        # Safe migrations for existing databases
+        claim_cols = {r["name"] for r in conn.execute("PRAGMA table_info(claims)").fetchall()}
+        if "data_origin" not in claim_cols:
+            conn.execute("ALTER TABLE claims ADD COLUMN data_origin TEXT NOT NULL DEFAULT 'synthetic'")
+        if "scene_ids_json" not in claim_cols:
+            conn.execute("ALTER TABLE claims ADD COLUMN scene_ids_json TEXT")
+        ts_cols = {r["name"] for r in conn.execute("PRAGMA table_info(time_series)").fetchall()}
+        if "data_origin" not in ts_cols:
+            conn.execute("ALTER TABLE time_series ADD COLUMN data_origin TEXT NOT NULL DEFAULT 'synthetic'")
         conn.commit()
 
     return target_path

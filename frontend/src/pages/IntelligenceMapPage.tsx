@@ -53,7 +53,7 @@ export function IntelligenceMapPage({ onOpenVerification, user }: IntelligenceMa
   const [claims, setClaims] = useState<ClaimSummary[]>([]);
   const [gmwData, setGmwData] = useState<GmwFeatureCollection | null>(null);
   const [selectedClaim, setSelectedClaim] = useState<ClaimSummary | null>(null);
-  const [activeFilter, setActiveFilter] = useState<"ALL" | Verdict>("ALL");
+  const [activeFilter, setActiveFilter] = useState<"ALL" | "REAL_S2" | Verdict>("ALL");
   const [showGmw, setShowGmw] = useState<boolean>(true);
   const [highlightOverlaps, setHighlightOverlaps] = useState<boolean>(true);
   const [offlineBasemap, setOfflineBasemap] = useState<boolean>(false);
@@ -95,6 +95,9 @@ export function IntelligenceMapPage({ onOpenVerification, user }: IntelligenceMa
 
   const filteredClaims = useMemo(() => {
     if (activeFilter === "ALL") return claims;
+    if (activeFilter === "REAL_S2") {
+      return claims.filter((c) => c.data_origin === "real_sentinel2");
+    }
     return claims.filter((c) => c.verdict === activeFilter);
   }, [claims, activeFilter]);
 
@@ -108,6 +111,7 @@ export function IntelligenceMapPage({ onOpenVerification, user }: IntelligenceMa
   const countsByVerdict = useMemo(() => {
     const counts: Record<string, number> = {
       ALL: claims.length,
+      REAL_S2: 0,
       CONSISTENT: 0,
       CONTRADICTED: 0,
       "NOT YET VERIFIABLE": 0,
@@ -115,6 +119,9 @@ export function IntelligenceMapPage({ onOpenVerification, user }: IntelligenceMa
     };
     for (const c of claims) {
       counts[c.verdict] = (counts[c.verdict] ?? 0) + 1;
+      if (c.data_origin === "real_sentinel2") {
+        counts.REAL_S2 += 1;
+      }
     }
     return counts;
   }, [claims]);
@@ -413,6 +420,17 @@ export function IntelligenceMapPage({ onOpenVerification, user }: IntelligenceMa
             Filter by Verdict
           </p>
           <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={() => setActiveFilter("REAL_S2")}
+              className={`px-2.5 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer tabular-nums ${
+                activeFilter === "REAL_S2"
+                  ? "bg-[#0F766E] border-[#0F766E] text-white"
+                  : "bg-[#F0FDFA] border-[#99F6E4] text-[#0F766E] hover:bg-[#CCFBF1]"
+              }`}
+            >
+              Real Sentinel-2 ({countsByVerdict.REAL_S2 ?? 0})
+            </button>
             {VERDICT_FILTERS.map((f) => {
               const isActive = activeFilter === f.value;
               return (

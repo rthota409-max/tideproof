@@ -31,6 +31,15 @@ export function ClaimInspectorDrawer({
               {claim.claim_id}
             </span>
             <VerdictPill verdict={claim.verdict} />
+            {claim.data_origin === "real_sentinel2" ? (
+              <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-[#F0FDFA] border border-[#99F6E4] text-[#0F766E]">
+                Real Sentinel-2 L2A
+              </span>
+            ) : (
+              <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-[#F8FAFC] border border-[#E2E8F0] text-[#64748B]">
+                Synthetic / Demo
+              </span>
+            )}
             {(claim.pending_uploads_count ?? 0) > 0 && (
               <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#FFFBEB] border border-[#FDE68A] text-[#92400E]">
                 {claim.pending_uploads_count} Pending Evidence

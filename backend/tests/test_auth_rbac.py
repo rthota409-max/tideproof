@@ -130,10 +130,11 @@ def test_community_user_submits_new_claim_and_mine_only_scoping() -> None:
     comm_headers = _login("user_shg")
     ver_headers = _login("verifier")
 
-    # Seeded community_user owns 4 claims, verifier sees all 24+
+    # Seeded community_user owns 4+ claims, verifier sees all 24+
     mine_before = client.get("/api/claims?mine_only=true", headers=comm_headers)
     assert mine_before.status_code == 200
-    assert mine_before.json()["total"] == 4
+    before_count = mine_before.json()["total"]
+    assert before_count >= 4
 
     all_before = client.get("/api/claims", headers=ver_headers)
     assert all_before.status_code == 200

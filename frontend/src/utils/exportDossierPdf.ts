@@ -168,6 +168,17 @@ export async function exportClaimDossierPdf(
   addWrappedText(c.uncertainty_note, 8.5, [100, 116, 139]);
   y += 6;
 
+  // Satellite Provenance if Real Sentinel-2
+  if (detail.data_origin === "real_sentinel2" && detail.scene_ids && detail.scene_ids.length > 0) {
+    addWrappedText("Satellite Provenance (Rasterio — Real Sentinel-2 L2A)", 10.5, [15, 118, 110], true);
+    addWrappedText("Bands processed: B03 (Green), B04 (Red), B08 (NIR), B11 (SWIR16), SCL (Cloud Mask)", 9, [71, 85, 105]);
+    const sceneList = detail.scene_ids
+      .map((s) => `${s.scene_id} (${s.acquisition_date})`)
+      .join(", ");
+    addWrappedText(`Scenes (${detail.scene_ids.length}): ${sceneList}`, 8.5, [71, 85, 105]);
+    y += 6;
+  }
+
   // Limitations
   addWrappedText("Limitations & Scope", 10.5, [15, 23, 42], true);
   addWrappedText(

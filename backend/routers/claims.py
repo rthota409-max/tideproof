@@ -39,6 +39,7 @@ _SUMMARY_FIELDS = (
     "geometry",
     "pending_uploads_count",
     "total_uploads_count",
+    "data_origin",
 )
 
 

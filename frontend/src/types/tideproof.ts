@@ -25,6 +25,7 @@ export interface ClaimSummary {
   geometry: GeoJsonPolygon;
   pending_uploads_count?: number;
   total_uploads_count?: number;
+  data_origin?: string;
 }
 
 export interface ClaimsListResponse {
@@ -229,6 +230,12 @@ export interface WriteActionResponse {
   claim_detail: ClaimDetail;
 }
 
+export interface SceneReference {
+  scene_id: string;
+  acquisition_date: string;
+  cloud_cover_pct: number;
+}
+
 export interface ClaimDetail extends ClaimSummary {
   community_name?: string;
   claimed_planting_date?: string;
@@ -242,6 +249,7 @@ export interface ClaimDetail extends ClaimSummary {
   source_reconciliation?: SourceReconciliation;
   disturbance_recovery?: DisturbanceRecovery;
   data_origin?: string;
+  scene_ids?: SceneReference[];
   stac_metadata?: StacMetadata | null;
   workflow_state?: ClaimWorkflowState;
 }
