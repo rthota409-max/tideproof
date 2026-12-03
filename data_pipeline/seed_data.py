@@ -23,6 +23,7 @@ if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
 from backend.database import DB_PATH, get_connection, init_db  # noqa: E402
+from backend.services.ledger import build_clean_ledger_rows  # noqa: E402
 
 REGION_NAME = "Pichavaram Estuary"
 REF_LAT_RAD = math.radians(11.43)
@@ -545,6 +546,93 @@ def seed_database(db_path: Path = DB_PATH) -> dict[str, Any]:
             VALUES (?, ?, ?, ?, ?, ?, ?)
             """,
             ts_rows,
+        )
+
+        # Seed 3 intake source records per claim (with realistic discrepancies on several claims)
+        source_rows: list[tuple[Any, ...]] = []
+        claim_rows_full = [
+            dict(r)
+            for r in conn.execute("SELECT * FROM claims ORDER BY id").fetchall()
+        ]
+        for idx, cl in enumerate(claim_rows_full):
+            cid = cl["id"]
+            base_area = round(float(cl["area_hectares"]), 2)
+            base_saplings = max(400, int(round(base_area * 1650)))
+            base_date = cl["claimed_planting_date"]
+
+            # Village Notebook (field logbook entry)
+            vn_area = round(base_area * (0.94 if idx % 3 == 0 else 1.0), 2)
+            vn_saplings = int(round(base_saplings * (0.92 if idx % 4 == 1 else 1.0)))
+            vn_date = base_date
+            source_rows.append(
+                (
+                    cid,
+                    "Village Notebook",
+                    vn_area,
+                    vn_saplings,
+                    vn_date,
+                    "Handwritten field tally recorded by community planting leads.",
+                )
+            )
+
+            # Forest Dept File (official registry record)
+            fd_area = base_area
+            fd_saplings = base_saplings
+            fd_date = base_date
+            source_rows.append(
+                (
+                    cid,
+                    "Forest Dept File",
+                    fd_area,
+                    fd_saplings,
+                    fd_date,
+                    "Range office compartment boundary & seedling issue voucher.",
+                )
+            )
+
+            # Consultant Spreadsheet (carbon developer submission — occasionally inflated/shifted)
+            has_area_discrepancy = idx in (1, 4, 8, 10, 13, 20, 22)
+            has_sapling_discrepancy = idx in (1, 3, 8, 11, 14, 21)
+            has_date_discrepancy = idx in (2, 8, 15, 20)
+
+            cs_area = round(base_area * (1.28 if has_area_discrepancy else 1.0), 2)
+            cs_saplings = int(round(base_saplings * (1.32 if has_sapling_discrepancy else 1.0)))
+            if has_date_discrepancy:
+                y, m, d = map(int, base_date.split("-"))
+                cs_date = f"{y}-{max(1, m - 2):02d}-{d:02d}"
+            else:
+                cs_date = base_date
+            source_rows.append(
+                (
+                    cid,
+                    "Consultant Spreadsheet",
+                    cs_area,
+                    cs_saplings,
+                    cs_date,
+                    "Project proponent carbon-registry intake workbook.",
+                )
+            )
+
+        conn.executemany(
+            """
+            INSERT INTO source_records (
+                claim_id, source_name, area_hectares, sapling_count, claimed_planting_date, notes
+            )
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            source_rows,
+        )
+
+        ledger_rows = build_clean_ledger_rows(claim_rows_full)
+        conn.executemany(
+            """
+            INSERT INTO audit_ledger (
+                block_index, claim_id, timestamp, editor_role, action,
+                payload_json, previous_hash, block_hash
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            ledger_rows,
         )
         conn.commit()
 

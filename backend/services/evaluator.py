@@ -10,6 +10,7 @@ from typing import Any
 from backend.database import get_connection
 from backend.services.audit import compute_audit_priority
 from backend.services.counterfactual import run_counterfactual_analysis
+from backend.services.reconciliation import reconcile_sources
 from backend.services.spatial import detect_overlaps, evaluate_gmw_baseline, get_centroid
 from backend.services.sufficiency import evaluate_sufficiency
 from backend.services.verdict import evaluate_verdict
@@ -73,10 +74,15 @@ def evaluate_all_claims(db_path: Path | None = None) -> list[dict[str, Any]]:
         claim_rows = [dict(r) for r in conn.execute("SELECT * FROM claims ORDER BY id").fetchall()]
         ts_all = [dict(r) for r in conn.execute("SELECT * FROM time_series ORDER BY claim_id, date").fetchall()]
         gmw_rows = [dict(r) for r in conn.execute("SELECT * FROM gmw_baseline ORDER BY id").fetchall()]
+        src_all = [dict(r) for r in conn.execute("SELECT * FROM source_records ORDER BY claim_id, id").fetchall()]
 
     ts_by_claim: dict[int, list[dict[str, Any]]] = defaultdict(list)
     for row in ts_all:
         ts_by_claim[int(row["claim_id"])].append(row)
+
+    sources_by_claim: dict[int, list[dict[str, Any]]] = defaultdict(list)
+    for row in src_all:
+        sources_by_claim[int(row["claim_id"])].append(row)
 
     overlap_map = detect_overlaps(claim_rows)
     evaluated: list[dict[str, Any]] = []
@@ -88,6 +94,7 @@ def evaluate_all_claims(db_path: Path | None = None) -> list[dict[str, Any]]:
         sufficiency = evaluate_sufficiency(claim)
         counterfactual = run_counterfactual_analysis(claim, ts_by_claim[int(claim["id"])])
         verdict_info = evaluate_verdict(claim, overlap_info, gmw_eval, sufficiency, counterfactual)
+        reconciliation = reconcile_sources(claim, sources_by_claim[int(claim["id"])])
         priority_score, audit_reason = compute_audit_priority(
             claim,
             verdict_info["verdict"],
@@ -142,6 +149,7 @@ def evaluate_all_claims(db_path: Path | None = None) -> list[dict[str, Any]]:
                 },
                 "verdict_explanation": verdict_info["verdict_explanation"],
                 "indicative_carbon": verdict_info["indicative_carbon"],
+                "source_reconciliation": reconciliation,
             }
         )
 

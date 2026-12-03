@@ -10,10 +10,11 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { AlertTriangle, CheckCircle2, Info, Link2, RefreshCw, ShieldAlert } from "lucide-react";
-import { fetchClaimDetail, fetchClaims } from "../api/client";
+import { AlertTriangle, CheckCircle2, FileDown, Info, Link2, RefreshCw, ShieldAlert } from "lucide-react";
+import { fetchClaimDetail, fetchClaims, fetchLedger } from "../api/client";
 import type { ClaimDetail, ClaimSummary } from "../types/tideproof";
 import { VerdictPill } from "../components/VerdictPill";
+import { exportClaimDossierPdf } from "../utils/exportDossierPdf";
 
 interface ClaimVerificationPageProps {
   selectedClaimId: string;
@@ -56,8 +57,10 @@ export function ClaimVerificationPage({
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState<number>(0);
+  const [exportingPdf, setExportingPdf] = useState<boolean>(false);
 
   const detailCacheRef = useRef<Record<string, ClaimDetail>>({});
+  const chartSectionRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -205,6 +208,24 @@ export function ClaimVerificationPage({
               <DataOriginTag kind="Inferred" />
             </div>
           </div>
+
+          <button
+            type="button"
+            disabled={exportingPdf}
+            onClick={async () => {
+              try {
+                setExportingPdf(true);
+                const ledger = await fetchLedger().catch(() => null);
+                await exportClaimDossierPdf(detail, ledger, chartSectionRef.current);
+              } finally {
+                setExportingPdf(false);
+              }
+            }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-[#0F766E] hover:bg-[#115E59] text-white text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 shrink-0"
+          >
+            <FileDown className="w-3.5 h-3.5" />
+            <span>{exportingPdf ? "Exporting..." : "Export Dossier (PDF)"}</span>
+          </button>
         </div>
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-3 border-t border-[#E2E8F0] text-xs">
@@ -248,7 +269,7 @@ export function ClaimVerificationPage({
         {/* Main Column */}
         <div className="lg:col-span-2 space-y-6">
           {/* Interactive NDVI & MNDWI Time-Series Chart */}
-          <section className="bg-white border border-[#E2E8F0] rounded-lg p-5">
+          <section ref={chartSectionRef} className="bg-white border border-[#E2E8F0] rounded-lg p-5">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
               <div>
                 <div className="flex items-center gap-2">
@@ -456,6 +477,100 @@ export function ClaimVerificationPage({
               </ul>
             </div>
           </section>
+
+          {/* Three-Source Intake Reconciliation */}
+          {detail.source_reconciliation && (
+            <section className="bg-white border border-[#E2E8F0] rounded-lg p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-semibold text-[#0F172A]">
+                    Three-Source Intake Reconciliation
+                  </h3>
+                  <p className="text-xs text-[#64748B] mt-0.5">
+                    Cross-checking field logbooks, Forest Dept registry files, and developer spreadsheets.
+                  </p>
+                </div>
+                {detail.source_reconciliation.has_any_discrepancy ? (
+                  <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#FFFBEB] border border-[#FDE68A] text-[#92400E]">
+                    Discrepancies Flagged
+                  </span>
+                ) : (
+                  <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46]">
+                    Sources Aligned
+                  </span>
+                )}
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr className="border-b border-[#E2E8F0] text-[#64748B] bg-[#F8FAFC]">
+                      <th className="py-2 px-3 font-medium">Source</th>
+                      <th className="py-2 px-3 font-medium text-right">Area (ha)</th>
+                      <th className="py-2 px-3 font-medium text-right">Sapling Count</th>
+                      <th className="py-2 px-3 font-medium text-right">Claimed Planting Date</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E2E8F0]">
+                    {detail.source_reconciliation.sources.map((src) => {
+                      const d = detail.source_reconciliation!.discrepancies;
+                      return (
+                        <tr key={src.source_name}>
+                          <td className="py-2.5 px-3 font-medium text-[#0F172A]">
+                            {src.source_name}
+                          </td>
+                          <td
+                            className={`py-2.5 px-3 text-right tabular-nums ${
+                              d.area ? "bg-[#FFFBEB] text-[#92400E] font-semibold" : "text-[#475569]"
+                            }`}
+                          >
+                            {src.area_hectares.toFixed(2)}
+                          </td>
+                          <td
+                            className={`py-2.5 px-3 text-right tabular-nums ${
+                              d.sapling_count ? "bg-[#FFF1F2] text-[#9F1239] font-semibold" : "text-[#475569]"
+                            }`}
+                          >
+                            {src.sapling_count.toLocaleString()}
+                          </td>
+                          <td
+                            className={`py-2.5 px-3 text-right tabular-nums ${
+                              d.planting_date ? "bg-[#FFFBEB] text-[#92400E] font-semibold" : "text-[#475569]"
+                            }`}
+                          >
+                            {src.claimed_planting_date}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                    <tr className="bg-[#F0FDFA] font-semibold text-[#0F766E]">
+                      <td className="py-2.5 px-3">Recommended Reconciled</td>
+                      <td className="py-2.5 px-3 text-right tabular-nums">
+                        {detail.source_reconciliation.recommended.area_hectares.toFixed(2)}
+                      </td>
+                      <td className="py-2.5 px-3 text-right tabular-nums">
+                        {detail.source_reconciliation.recommended.sapling_count.toLocaleString()}
+                      </td>
+                      <td className="py-2.5 px-3 text-right tabular-nums">
+                        {detail.source_reconciliation.recommended.claimed_planting_date}
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="p-3 rounded-md bg-[#F8FAFC] border border-[#E2E8F0] space-y-1">
+                <p className="text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider">
+                  Reconciliation Rationale
+                </p>
+                <ul className="space-y-1 text-xs text-[#475569] list-disc pl-4 leading-relaxed">
+                  {detail.source_reconciliation.rationale.map((r, i) => (
+                    <li key={i}>{r}</li>
+                  ))}
+                </ul>
+              </div>
+            </section>
+          )}
         </div>
 
         {/* Side Column */}

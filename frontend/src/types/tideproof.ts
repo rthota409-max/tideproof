@@ -81,6 +81,30 @@ export interface IndicativeCarbon {
   uncertainty_note: string;
 }
 
+export interface SourceRecord {
+  source_name: string;
+  area_hectares: number;
+  sapling_count: number;
+  claimed_planting_date: string;
+  notes: string;
+}
+
+export interface SourceReconciliation {
+  sources: SourceRecord[];
+  discrepancies: {
+    area: boolean;
+    sapling_count: boolean;
+    planting_date: boolean;
+  };
+  has_any_discrepancy: boolean;
+  recommended: {
+    area_hectares: number;
+    sapling_count: number;
+    claimed_planting_date: string;
+  };
+  rationale: string[];
+}
+
 export interface ClaimDetail extends ClaimSummary {
   community_name?: string;
   claimed_planting_date?: string;
@@ -91,6 +115,53 @@ export interface ClaimDetail extends ClaimSummary {
   sufficiency_breakdown: SufficiencyBreakdown;
   verdict_explanation: VerdictExplanation;
   indicative_carbon: IndicativeCarbon;
+  source_reconciliation?: SourceReconciliation;
+}
+
+export interface LedgerBlock {
+  block_index: number;
+  claim_id: string;
+  timestamp: string;
+  editor_role: string;
+  action: string;
+  payload: Record<string, unknown>;
+  previous_hash: string;
+  block_hash: string;
+  expected_hash: string;
+  is_valid: boolean;
+  is_tampered_origin: boolean;
+}
+
+export interface LedgerResponse {
+  valid: boolean;
+  total_blocks: number;
+  broken_block_indices: number[];
+  tampered_block_indices: number[];
+  latest_block_hash: string;
+  blocks: LedgerBlock[];
+}
+
+export interface ValidationDetector {
+  name: string;
+  cases_tested: number;
+  detection_rate_pct: number;
+  summary: string;
+}
+
+export interface ValidationResponse {
+  total_cases: number;
+  tamper_tests: number;
+  metrics: {
+    precision: number;
+    recall: number;
+    false_positive_rate: number;
+    overall_accuracy_pct: number;
+    tamper_detection_rate_pct: number;
+    overlap_detection_rate_pct: number;
+  };
+  verdict_labels: Verdict[];
+  confusion_matrix: Record<Verdict, Record<Verdict, number>>;
+  detectors: ValidationDetector[];
 }
 
 export interface GmwFeature {

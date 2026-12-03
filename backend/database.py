@@ -45,9 +45,34 @@ CREATE TABLE IF NOT EXISTS gmw_baseline (
     geometry_geojson TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS source_records (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    claim_id INTEGER NOT NULL,
+    source_name TEXT NOT NULL,
+    area_hectares REAL NOT NULL,
+    sapling_count INTEGER NOT NULL,
+    claimed_planting_date TEXT NOT NULL,
+    notes TEXT NOT NULL,
+    FOREIGN KEY (claim_id) REFERENCES claims(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS audit_ledger (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    block_index INTEGER UNIQUE NOT NULL,
+    claim_id TEXT NOT NULL,
+    timestamp TEXT NOT NULL,
+    editor_role TEXT NOT NULL,
+    action TEXT NOT NULL,
+    payload_json TEXT NOT NULL,
+    previous_hash TEXT NOT NULL,
+    block_hash TEXT NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS idx_claims_code ON claims(claim_code);
 CREATE INDEX IF NOT EXISTS idx_ts_claim_plot_date ON time_series(claim_id, plot_type, date);
 CREATE INDEX IF NOT EXISTS idx_ts_control_id ON time_series(control_id);
+CREATE INDEX IF NOT EXISTS idx_sources_claim ON source_records(claim_id);
+CREATE INDEX IF NOT EXISTS idx_ledger_block ON audit_ledger(block_index);
 """
 
 
@@ -61,15 +86,7 @@ def get_connection(db_path: Path | None = None) -> sqlite3.Connection:
 
 
 def init_db(db_path: Path | None = None, reset: bool = False) -> Path:
-    """Initialize the TideProof SQLite database schema.
-
-    Args:
-        db_path: Optional override path for the SQLite file.
-        reset: If True, drops existing tables before recreating them.
-
-    Returns:
-        The resolved Path to the initialized SQLite database.
-    """
+    """Initialize the TideProof SQLite database schema."""
     target_path = Path(db_path) if db_path else DB_PATH
     target_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -77,6 +94,8 @@ def init_db(db_path: Path | None = None, reset: bool = False) -> Path:
         if reset:
             conn.executescript(
                 """
+                DROP TABLE IF EXISTS audit_ledger;
+                DROP TABLE IF EXISTS source_records;
                 DROP TABLE IF EXISTS time_series;
                 DROP TABLE IF EXISTS claims;
                 DROP TABLE IF EXISTS gmw_baseline;

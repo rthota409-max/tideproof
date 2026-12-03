@@ -140,3 +140,53 @@ def test_api_audit_prioritize_endpoint() -> None:
 
     bad_resp = client.post("/api/audit/prioritize", json={"budget_count": 0})
     assert bad_resp.status_code == 422
+
+
+def test_source_reconciliation_discrepancies() -> None:
+    detail_resp = client.get("/api/claims/CLM-2024-002")
+    assert detail_resp.status_code == 200
+    rec = detail_resp.json()["source_reconciliation"]
+    assert len(rec["sources"]) == 3
+    assert rec["has_any_discrepancy"] is True
+    assert rec["discrepancies"]["area"] is True
+    assert rec["discrepancies"]["sapling_count"] is True
+    assert len(rec["rationale"]) == 3
+
+
+def test_sha256_ledger_tamper_and_reset() -> None:
+    clean = client.get("/api/ledger")
+    assert clean.status_code == 200
+    assert clean.json()["valid"] is True
+    assert clean.json()["total_blocks"] == 28
+
+    tampered = client.post("/api/ledger/simulate-tamper", json={"block_index": 3})
+    assert tampered.status_code == 200
+    body = tampered.json()
+    assert body["valid"] is False
+    assert 3 in body["tampered_block_indices"]
+    assert 3 in body["broken_block_indices"]
+    assert len(body["broken_block_indices"]) > 1
+
+    verified = client.post("/api/ledger/verify")
+    assert verified.status_code == 200
+    assert verified.json()["valid"] is False
+
+    restored = client.post("/api/ledger/reset")
+    assert restored.status_code == 200
+    assert restored.json()["valid"] is True
+    assert restored.json()["broken_block_indices"] == []
+
+
+def test_validation_stress_suite_confusion_matrix() -> None:
+    resp = client.post("/api/validation/run")
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["total_cases"] == 18
+    metrics = body["metrics"]
+    assert metrics["precision"] >= 0.9
+    assert metrics["recall"] >= 0.9
+    assert metrics["tamper_detection_rate_pct"] == 100.0
+    assert metrics["overlap_detection_rate_pct"] == 100.0
+    cm = body["confusion_matrix"]
+    assert cm["DISPUTED"]["DISPUTED"] == 4
+    assert cm["NOT YET VERIFIABLE"]["NOT YET VERIFIABLE"] == 4

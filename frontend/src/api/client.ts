@@ -4,6 +4,8 @@ import type {
   ClaimDetail,
   ClaimsListResponse,
   GmwFeatureCollection,
+  LedgerResponse,
+  ValidationResponse,
   Verdict,
 } from "../types/tideproof";
 
@@ -61,4 +63,31 @@ export function prioritizeAudits(
     body: JSON.stringify(payload),
     signal,
   });
+}
+
+export function fetchLedger(signal?: AbortSignal): Promise<LedgerResponse> {
+  return requestJson<LedgerResponse>("/api/ledger", { signal });
+}
+
+export function verifyLedger(): Promise<LedgerResponse> {
+  return requestJson<LedgerResponse>("/api/ledger/verify", { method: "POST" });
+}
+
+export function simulateLedgerTamper(blockIndex?: number): Promise<LedgerResponse> {
+  return requestJson<LedgerResponse>("/api/ledger/simulate-tamper", {
+    method: "POST",
+    body: JSON.stringify(blockIndex !== undefined ? { block_index: blockIndex } : {}),
+  });
+}
+
+export function resetLedger(): Promise<LedgerResponse> {
+  return requestJson<LedgerResponse>("/api/ledger/reset", { method: "POST" });
+}
+
+export function fetchValidationSummary(signal?: AbortSignal): Promise<ValidationResponse> {
+  return requestJson<ValidationResponse>("/api/validation/summary", { signal });
+}
+
+export function runValidationSuite(): Promise<ValidationResponse> {
+  return requestJson<ValidationResponse>("/api/validation/run", { method: "POST" });
 }

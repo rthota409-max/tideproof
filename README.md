@@ -12,7 +12,21 @@
   - [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md)
   - [`docs/GIT_WORKFLOW.md`](docs/GIT_WORKFLOW.md)
 
-## Running Locally (2 Terminals)
+## One-Command Offline Startup
+
+Run both the FastAPI backend and Vite frontend together (100% offline using the bundled SQLite database):
+
+**Windows:**
+```powershell
+.\start_tideproof.bat
+```
+
+**Cross-platform Python:**
+```powershell
+.\.venv\Scripts\python.exe start_tideproof.py
+```
+
+## Manual 2-Terminal Startup
 
 **Terminal 1 — FastAPI Backend (`http://localhost:8000`):**
 ```powershell
