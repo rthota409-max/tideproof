@@ -165,7 +165,7 @@ def test_community_user_submits_new_claim_and_mine_only_scoping() -> None:
             "sapling_count": 10500,
             "community_notes": "New community planting along eastern tidal creek.",
             "center_lat": 11.4100,
-            "center_lon": 79.7760,
+            "center_lon": 79.7620,
         },
         headers=comm_headers,
     )

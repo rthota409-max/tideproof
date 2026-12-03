@@ -284,3 +284,59 @@ def test_mndwi_high_tide_filtering_in_counterfactual() -> None:
     # post_claim_mean should be 0.35 (excluding -0.15), pre_claim_mean = 0.13 -> delta_claim = 0.22
     assert abs(res["delta_claim"] - 0.22) < 0.01
     assert "1 high-tide pass" in res["tidal_water_check_note"]
+
+
+def test_seeded_map_geometric_invariants() -> None:
+    import json
+    from shapely.geometry import shape
+    from backend.database import get_connection
+    from backend.services.spatial import detect_overlaps
+
+    evaluated = evaluate_all_claims()
+    claims_27 = [c for c in evaluated if not c["claim_id"].startswith("CLM-2025-")]
+    assert len(claims_27) == 27
+
+    # 1. Exactly the 2 intentional disputed pairs (4 claims) have Shapely overlap >= 0.1 ha and DISPUTED verdict
+    disputed = [c for c in claims_27 if c["verdict"] == "DISPUTED"]
+    assert {c["claim_id"] for c in disputed} == {
+        "CLM-2024-021",
+        "CLM-2024-022",
+        "CLM-2024-023",
+        "CLM-2024-024",
+    }
+
+    # 2. Every non-disputed claim pair has zero geometric intersection
+    allowed_pairs = {("CLM-2024-021", "CLM-2024-022"), ("CLM-2024-023", "CLM-2024-024")}
+    polys = [(c["claim_id"], c["verdict"], c["centroid"], shape(c["geometry"])) for c in claims_27]
+    for i in range(len(polys)):
+        for j in range(i + 1, len(polys)):
+            a_id, _, _, pa = polys[i]
+            b_id, _, _, pb = polys[j]
+            pair = tuple(sorted([a_id, b_id]))
+            if pair in allowed_pairs:
+                assert pa.intersects(pb)
+                continue
+            assert not pa.intersects(pb), f"Unexpected intersection: {a_id} <-> {b_id}"
+
+    # 3. Zero CONSISTENT or NOT YET VERIFIABLE claims intersect any gmw_baseline polygon
+    with get_connection() as conn:
+        gmws = [
+            (r["gmw_id"], shape(json.loads(r["geometry_geojson"])))
+            for r in conn.execute("SELECT gmw_id, geometry_geojson FROM gmw_baseline").fetchall()
+        ]
+    for cid, verdict, _, p in polys:
+        if verdict in ("CONSISTENT", "NOT YET VERIFIABLE"):
+            for gid, g in gmws:
+                assert not p.intersects(g), f"{cid} ({verdict}) intersects {gid}"
+
+    # 4. Zero claim centroids fall inside the northern lagoon water exclusion box or open ocean
+    for cid, _, (lon, lat), _ in polys:
+        assert not (lat > 11.4255 and lon > 79.7810), f"{cid} centroid in northern lagoon: ({lon}, {lat})"
+        assert lon <= 79.8045, f"{cid} centroid in open ocean: ({lon}, {lat})"
+
+    # Also verify Gate 1 dynamic override on synthetic overlapping pair of different orgs
+    ov = detect_overlaps([
+        {"claim_code": "X1", "organization_name": "Org1", "geometry_geojson": claims_27[0]["geometry"]},
+        {"claim_code": "X2", "organization_name": "Org2", "geometry_geojson": claims_27[0]["geometry"]},
+    ])
+    assert ov["X1"]["overlap_ids"] == ["X2"]
