@@ -8,8 +8,8 @@ from typing import Any
 SUFFICIENCY_THRESHOLD_0_100 = 55.0
 MIN_AGE_MONTHS = 14.0
 MIN_PLOT_HECTARES = 0.4
-MAX_CLOUD_COVER_PCT = 55.0
-MIN_OBSERVATIONS = 16
+MAX_CLOUD_COVER_PCT = 50.0
+MIN_OBSERVATIONS = 18
 
 
 def _months_between(start_iso: str, end_iso: str) -> float:

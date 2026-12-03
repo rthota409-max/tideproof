@@ -190,6 +190,10 @@ def evaluate_all_claims(db_path: Path | None = None) -> list[dict[str, Any]]:
                     "percentile_rank": counterfactual["percentile_rank"],
                     "p_value": counterfactual["p_value"],
                     "gmw_baseline_overlap_pct": gmw_eval["gmw_baseline_overlap_pct"],
+                    "tidal_filter_threshold_mndwi": counterfactual["tidal_filter_threshold_mndwi"],
+                    "high_tide_passes_filtered": counterfactual["high_tide_passes_filtered"],
+                    "control_high_tide_passes_filtered": counterfactual["control_high_tide_passes_filtered"],
+                    "tidal_water_check_note": counterfactual["tidal_water_check_note"],
                 },
                 "sufficiency_breakdown": {
                     **sufficiency["breakdown"],

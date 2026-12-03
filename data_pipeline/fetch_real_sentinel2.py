@@ -128,18 +128,25 @@ def _select_scenes(items: list[Any], max_per_half_year: int = 2) -> list[Any]:
     return selected[:18]
 
 
-def _band_offset(item: Any, asset_key: str) -> float:
-    """Return radiometric DN offset (handles Sentinel-2 PB 04.00+ -1000 offset)."""
+def _band_scale_offset(item: Any, asset_key: str) -> tuple[float, float]:
+    """Return (scale, offset_dn) from STAC raster:bands metadata."""
+    scale = 0.0001
+    offset_dn = 0.0
     asset = item.assets.get(asset_key)
     if asset and asset.extra_fields:
         rb = asset.extra_fields.get("raster:bands")
-        if isinstance(rb, list) and rb and isinstance(rb[0], dict) and "offset" in rb[0]:
-            return float(rb[0]["offset"]) * 10_000.0 if abs(float(rb[0]["offset"])) <= 1.0 else float(rb[0]["offset"])
+        if isinstance(rb, list) and rb and isinstance(rb[0], dict):
+            if "scale" in rb[0]:
+                scale = float(rb[0]["scale"])
+            if "offset" in rb[0]:
+                raw_off = float(rb[0]["offset"])
+                offset_dn = raw_off / scale if abs(raw_off) <= 1.0 else raw_off
+                return scale, offset_dn
     dt = str(item.properties.get("datetime", ""))[:10]
     baseline = str(item.properties.get("s2:processing_baseline", ""))
     if baseline >= "04.00" or dt >= "2022-01-25":
-        return -1000.0
-    return 0.0
+        offset_dn = -1000.0
+    return scale, offset_dn
 
 
 def _read_clipped_indices(
@@ -158,16 +165,18 @@ def _read_clipped_indices(
     swir_href = item.assets["swir16"].href
     scl_href = item.assets["scl"].href
 
-    off_red = _band_offset(item, "red")
-    off_green = _band_offset(item, "green")
-    off_nir = _band_offset(item, "nir")
-    off_swir = _band_offset(item, "swir16")
+    scale_red, off_red = _band_scale_offset(item, "red")
+    scale_green, off_green = _band_scale_offset(item, "green")
+    scale_nir, off_nir = _band_scale_offset(item, "nir")
+    scale_swir, off_swir = _band_scale_offset(item, "swir16")
 
     results: list[dict[str, Any]] = []
     env_opts = {
         "GDAL_DISABLE_READDIR_ON_OPEN": "EMPTY_DIR",
         "CPL_VSIL_CURL_ALLOWED_EXTENSIONS": ".tif,.TIF",
-        "GDAL_HTTP_TIMEOUT": "20",
+        "GDAL_HTTP_TIMEOUT": "30",
+        "GDAL_HTTP_MAX_RETRY": "3",
+        "GDAL_HTTP_RETRY_DELAY": "1",
     }
 
     with rasterio.Env(**env_opts):
@@ -179,53 +188,65 @@ def _read_clipped_indices(
             rasterio.open(scl_href) as src_scl,
         ):
             crs_10m = src_red.crs
-            for plot in plots:
-                geom_utm = transform_geom("EPSG:4326", crs_10m, mapping(plot["geometry"]))
-                win_10m = geometry_window(src_red, [geom_utm], pad_x=1, pad_y=1)
-                h10, w10 = int(win_10m.height), int(win_10m.width)
-                if h10 <= 0 or w10 <= 0:
-                    continue
+            geoms_utm = [
+                transform_geom("EPSG:4326", crs_10m, mapping(p["geometry"]))
+                for p in plots
+            ]
+            # Read ONE union window covering all 18 Pichavaram plots (5 HTTP reads instead of 90)
+            win_10m = geometry_window(src_red, geoms_utm, pad_x=2, pad_y=2)
+            h10, w10 = int(win_10m.height), int(win_10m.width)
+            if h10 <= 0 or w10 <= 0:
+                return results
 
-                win_transform = src_red.window_transform(win_10m)
+            win_transform = src_red.window_transform(win_10m)
+            raw_red = src_red.read(1, window=win_10m).astype(np.float32)
+            raw_green = src_green.read(1, window=win_10m).astype(np.float32)
+            raw_nir = src_nir.read(1, window=win_10m).astype(np.float32)
+
+            bounds_10m = rasterio.windows.bounds(win_10m, src_red.transform)
+            win_20m = rasterio.windows.from_bounds(*bounds_10m, transform=src_swir.transform)
+            raw_swir = src_swir.read(
+                1,
+                window=win_20m,
+                out_shape=(h10, w10),
+                resampling=Resampling.bilinear,
+            ).astype(np.float32)
+            scl = src_scl.read(
+                1,
+                window=win_20m,
+                out_shape=(h10, w10),
+                resampling=Resampling.nearest,
+            )
+
+            scl_valid = np.isin(scl, [4, 5, 6, 7])
+            nonzero_mask = (raw_red > 0) & (raw_green > 0) & (raw_nir > 0) & (raw_swir > 0)
+
+            for plot, geom_utm in zip(plots, geoms_utm):
                 poly_mask = geometry_mask(
                     [geom_utm],
                     out_shape=(h10, w10),
                     transform=win_transform,
                     invert=True,
                 )
-
-                red = np.maximum(src_red.read(1, window=win_10m).astype(np.float32) + off_red, 0.0)
-                green = np.maximum(src_green.read(1, window=win_10m).astype(np.float32) + off_green, 0.0)
-                nir = np.maximum(src_nir.read(1, window=win_10m).astype(np.float32) + off_nir, 0.0)
-
-                # Align 20m SWIR16 & SCL windows to the 10m grid
-                bounds_10m = rasterio.windows.bounds(win_10m, src_red.transform)
-                win_20m = rasterio.windows.from_bounds(*bounds_10m, transform=src_swir.transform)
-                swir = np.maximum(
-                    src_swir.read(
-                        1,
-                        window=win_20m,
-                        out_shape=(h10, w10),
-                        resampling=Resampling.bilinear,
-                    ).astype(np.float32)
-                    + off_swir,
-                    0.0,
-                )
-                scl = src_scl.read(
-                    1,
-                    window=win_20m,
-                    out_shape=(h10, w10),
-                    resampling=Resampling.nearest,
-                )
-
-                # Valid SCL classes: 4 (vegetation), 5 (bare/non-vegetated), 6 (water), 7 (unclassified)
-                scl_valid = np.isin(scl, [4, 5, 6, 7])
                 inside_count = int(np.count_nonzero(poly_mask))
-                valid_mask = poly_mask & scl_valid & ((nir + red) > 0) & ((green + swir) > 0)
+                valid_mask = poly_mask & scl_valid & nonzero_mask
                 valid_count = int(np.count_nonzero(valid_mask))
 
                 if inside_count == 0 or valid_count == 0:
                     continue
+
+                # Apply PB 04.00+ (-1000 DN) offset only when the scene's valid DNs actually carry the +1000 pedestal
+                def _to_refl(arr: np.ndarray, scale: float, off_dn: float) -> np.ndarray:
+                    if off_dn < 0 and float(np.percentile(arr[valid_mask], 10)) < abs(off_dn):
+                        eff_off = 0.0
+                    else:
+                        eff_off = off_dn
+                    return np.clip((arr + eff_off) * scale, 0.0001, 1.0)
+
+                red = _to_refl(raw_red, scale_red, off_red)
+                green = _to_refl(raw_green, scale_green, off_green)
+                nir = _to_refl(raw_nir, scale_nir, off_nir)
+                swir = _to_refl(raw_swir, scale_swir, off_swir)
 
                 ndvi_vals = (nir[valid_mask] - red[valid_mask]) / (nir[valid_mask] + red[valid_mask])
                 mndwi_vals = (green[valid_mask] - swir[valid_mask]) / (green[valid_mask] + swir[valid_mask])
@@ -256,6 +277,7 @@ def ingest_real_sentinel2(db_path: Path = DB_PATH) -> None:
             bbox=PICHAVARAM_BBOX,
             datetime=DATE_RANGE,
             query={"eo:cloud_cover": {"lt": 30}},
+            limit=100,
             max_items=120,
         )
         items = list(search.items())
@@ -336,13 +358,30 @@ def ingest_real_sentinel2(db_path: Path = DB_PATH) -> None:
             for r in conn.execute("SELECT geometry_geojson FROM gmw_baseline").fetchall()
         ]
 
+        def _dedup_by_month(pts: list[dict[str, Any]]) -> list[dict[str, Any]]:
+            by_ym: dict[str, list[dict[str, Any]]] = defaultdict(list)
+            for p in pts:
+                by_ym[p["date"]].append(p)
+            merged: list[dict[str, Any]] = []
+            for ym_key in sorted(by_ym.keys()):
+                grp = by_ym[ym_key]
+                merged.append(
+                    {
+                        "date": ym_key,
+                        "ndvi": round(float(np.mean([g["ndvi"] for g in grp])), 4),
+                        "mndwi": round(float(np.mean([g["mndwi"] for g in grp])), 4),
+                        "valid_pixel_ratio": round(float(np.mean([g["valid_pixel_ratio"] for g in grp])), 4),
+                    }
+                )
+            return merged
+
         for cl in real_claims:
             poly = cl["geometry"]
             area_ha = _area_hectares(poly)
             claim_m = _to_local_meters(poly)
             overlap_area = sum(claim_m.intersection(_to_local_meters(g)).area for g in gmw_polys)
             gmw_pct = round(min(max((overlap_area / claim_m.area) * 100.0, 0.0), 100.0), 2)
-            c_obs = obs_by_plot.get(cl["claim_code"], [])
+            c_obs = _dedup_by_month(obs_by_plot.get(cl["claim_code"], []))
 
             cur = conn.execute(
                 """
@@ -380,7 +419,7 @@ def ingest_real_sentinel2(db_path: Path = DB_PATH) -> None:
                 )
             for ctrl in real_controls:
                 ctrl_id = ctrl["control_id"]
-                for pt in obs_by_plot.get(ctrl_id, []):
+                for pt in _dedup_by_month(obs_by_plot.get(ctrl_id, [])):
                     ts_rows.append(
                         (new_cid, pt["date"], "control_pool", ctrl_id, pt["ndvi"], pt["mndwi"], pt["valid_pixel_ratio"], "real_sentinel2")
                     )

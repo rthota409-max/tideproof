@@ -107,6 +107,9 @@ export function ClaimInspectorDrawer({
               {claim.priority_score.toFixed(1)}
               <span className="text-xs font-normal text-[#64748B]"> / 100</span>
             </p>
+            <p className="text-[10px] text-[#64748B] mt-0.5">
+              Inspection Urgency (Higher = Inspect First)
+            </p>
           </div>
           <div className="p-3 rounded-md bg-[#F8FAFC] border border-[#E2E8F0]">
             <p className="text-[11px] font-medium text-[#64748B] uppercase tracking-wider">
@@ -121,7 +124,10 @@ export function ClaimInspectorDrawer({
         {/* Evidence Sufficiency Score Bar */}
         <div className="p-3.5 rounded-md bg-[#F8FAFC] border border-[#E2E8F0]">
           <div className="flex items-center justify-between text-xs mb-2">
-            <span className="font-medium text-[#475569]">Evidence Sufficiency</span>
+            <div>
+              <span className="font-medium text-[#475569] block">Evidence Sufficiency</span>
+              <span className="text-[10px] text-[#64748B] block">Satellite Data Quality</span>
+            </div>
             <span className="font-semibold text-[#0F172A] tabular-nums">
               {sufficiencyPct}%
             </span>

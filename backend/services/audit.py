@@ -6,9 +6,9 @@ from typing import Any
 
 
 VERDICT_RISK_WEIGHT = {
-    "CONTRADICTED": 56.0,
-    "DISPUTED": 52.0,
-    "NOT YET VERIFIABLE": 34.0,
+    "DISPUTED": 58.0,
+    "NOT YET VERIFIABLE": 48.0,
+    "CONTRADICTED": 38.0,
     "CONSISTENT": 10.0,
 }
 
@@ -27,26 +27,26 @@ def compute_audit_priority(
     area_component = min(26.0, area_ha * 0.7)
 
     if verdict == "DISPUTED":
-        voi = 14.0 + min(6.0, overlap_info["total_overlap_ha"] * 0.5)
+        voi = 16.0 + min(6.0, overlap_info["total_overlap_ha"] * 0.5)
         reason = (
             f"Spatial overlap ({overlap_info['total_overlap_ha']:.2f} ha) with "
             f"{', '.join(overlap_info['overlap_ids'])} requires boundary adjudication."
         )
     elif verdict == "CONTRADICTED":
         if gmw_eval["has_high_preexisting_cover"]:
-            voi = 16.0
+            voi = 10.0
             reason = (
                 f"{area_ha:.1f} ha plot with {gmw_eval['gmw_baseline_overlap_pct']:.1f}% pre-existing "
                 f"GMW canopy prior to planting."
             )
         else:
-            voi = 12.0
+            voi = 14.0
             reason = (
                 f"{area_ha:.1f} ha plot shows flat/negative NDVI divergence "
                 f"(DiD = {counterfactual['did_effect_size']:+.2f}) vs. matched controls."
             )
     elif verdict == "NOT YET VERIFIABLE":
-        voi = 10.0 + (1.0 - sufficiency["evidence_sufficiency_score"]) * 8.0
+        voi = 14.0 + (1.0 - sufficiency["evidence_sufficiency_score"]) * 8.0
         reason = (
             f"Low evidence sufficiency ({sufficiency['score_0_100']:.0f}/100); "
             f"field check needed to resolve observability gaps."

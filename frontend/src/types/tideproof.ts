@@ -57,6 +57,10 @@ export interface StatisticalComparison {
   percentile_rank?: number;
   p_value: number;
   gmw_baseline_overlap_pct: number;
+  tidal_filter_threshold_mndwi?: number;
+  high_tide_passes_filtered?: number;
+  control_high_tide_passes_filtered?: number;
+  tidal_water_check_note?: string;
 }
 
 export interface SufficiencyBreakdown {
@@ -97,14 +101,15 @@ export interface StormEvent {
 }
 
 export interface DisturbanceRecovery {
+  status?: "ok" | "insufficient_data";
   events: StormEvent[];
   evaluated_event: string;
-  pre_storm_ndvi: number;
-  post_storm_ndvi: number;
-  immediate_drop: number;
-  recovery_slope_per_year: number;
-  survival_pct_low: number;
-  survival_pct_high: number;
+  pre_storm_ndvi: number | null;
+  post_storm_ndvi: number | null;
+  immediate_drop: number | null;
+  recovery_slope_per_year: number | null;
+  survival_pct_low: number | null;
+  survival_pct_high: number | null;
   data_origin: string;
 }
 
@@ -305,6 +310,7 @@ export interface ValidationResponse {
     f1?: number;
     f1_ci_95?: [number, number];
     false_positive_rate: number;
+    false_contradiction_rate?: number;
     overall_accuracy_pct: number;
     tamper_detection_rate_pct: number;
     overlap_detection_rate_pct: number;

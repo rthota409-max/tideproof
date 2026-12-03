@@ -14,6 +14,7 @@ METERS_PER_DEG_LON = 111_320.0 * math.cos(REF_LAT_RAD)
 METERS_PER_DEG_LAT = 110_574.0
 
 HIGH_GMW_BASELINE_THRESHOLD_PCT = 40.0
+MIN_OVERLAP_HECTARES = 0.1
 
 
 def _to_local_meters(geom: Polygon) -> Polygon:
@@ -65,7 +66,7 @@ def detect_overlaps(claims: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
                 continue
             inter_m = poly_a_m.intersection(poly_b_m)
             overlap_ha = round(float(inter_m.area) / 10_000.0, 4)
-            if overlap_ha <= 0.0:
+            if overlap_ha < MIN_OVERLAP_HECTARES:
                 continue
 
             results[code_a]["overlap_ids"].append(code_b)

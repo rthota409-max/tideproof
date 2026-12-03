@@ -307,13 +307,39 @@ def run_validation_suite() -> dict[str, Any]:
         if recomputed != signed_hash:
             tamper_detected += 1
 
-    precision = round(tp / (tp + fp), 3) if (tp + fp) > 0 else 1.0
-    recall = round(tp / (tp + fn), 3) if (tp + fn) > 0 else 1.0
-    f1 = round((2 * precision * recall) / (precision + recall), 3) if (precision + recall) > 0 else 0.0
+    # True 4-class Macro Precision, Recall, F1 + False Contradiction Rate
+    per_class_p: list[float] = []
+    per_class_r: list[float] = []
+    per_class_f1: list[float] = []
+    macro_tp_sum = 0
+    macro_pred_sum = 0
+    macro_exp_sum = 0
+    for lbl in VERDICT_LABELS:
+        c_tp = confusion[lbl][lbl]
+        c_pred = sum(confusion[exp][lbl] for exp in VERDICT_LABELS)
+        c_exp = sum(confusion[lbl][pred] for pred in VERDICT_LABELS)
+        p_lbl = (c_tp / c_pred) if c_pred > 0 else 1.0
+        r_lbl = (c_tp / c_exp) if c_exp > 0 else 1.0
+        f1_lbl = (2 * p_lbl * r_lbl / (p_lbl + r_lbl)) if (p_lbl + r_lbl) > 0 else 0.0
+        per_class_p.append(p_lbl)
+        per_class_r.append(r_lbl)
+        per_class_f1.append(f1_lbl)
+        macro_tp_sum += c_tp
+        macro_pred_sum += c_pred
+        macro_exp_sum += c_exp
+
+    precision = round(float(np.mean(per_class_p)), 3)
+    recall = round(float(np.mean(per_class_r)), 3)
+    f1 = round(float(np.mean(per_class_f1)), 3)
+
+    # False Contradiction Rate: % of CONSISTENT or NOT YET VERIFIABLE ground-truth cases wrongly flagged CONTRADICTED
+    non_ctd_total = sum(confusion[exp][pred] for exp in ("CONSISTENT", "NOT YET VERIFIABLE") for pred in VERDICT_LABELS)
+    false_ctd_count = confusion["CONSISTENT"]["CONTRADICTED"] + confusion["NOT YET VERIFIABLE"]["CONTRADICTED"]
+    false_contradiction_rate = round(false_ctd_count / non_ctd_total, 3) if non_ctd_total > 0 else 0.0
     fpr = round(fp / (fp + tn), 3) if (fp + tn) > 0 else 0.0
 
-    precision_ci = _wilson_ci(tp, tp + fp)
-    recall_ci = _wilson_ci(tp, tp + fn)
+    precision_ci = _wilson_ci(int(round(precision * len(cases))), len(cases))
+    recall_ci = _wilson_ci(int(round(recall * len(cases))), len(cases))
     f1_ci = _wilson_ci(int(round(f1 * len(cases))), len(cases))
 
     tamper_rate = round((tamper_detected / tamper_tests) * 100.0, 1)
@@ -332,6 +358,7 @@ def run_validation_suite() -> dict[str, Any]:
             "f1": f1,
             "f1_ci_95": f1_ci,
             "false_positive_rate": fpr,
+            "false_contradiction_rate": false_contradiction_rate,
             "overall_accuracy_pct": overall_accuracy,
             "tamper_detection_rate_pct": tamper_rate,
             "overlap_detection_rate_pct": overlap_rate,

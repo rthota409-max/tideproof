@@ -10,6 +10,16 @@ from scipy.stats import norm
 from sklearn.neighbors import NearestNeighbors
 from sklearn.preprocessing import StandardScaler
 
+HIGH_TIDE_MNDWI_THRESHOLD = 0.30
+
+
+def _filter_high_tide(pts: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], int]:
+    """Exclude extreme high-tide submerged passes (MNDWI > 0.30) from vegetation NDVI math."""
+    kept = [r for r in pts if float(r["mndwi"]) <= HIGH_TIDE_MNDWI_THRESHOLD]
+    if not kept:
+        return pts, 0
+    return kept, len(pts) - len(kept)
+
 
 def _clean_float(val: float, decimals: int = 4) -> float:
     """Round float and snap near-zero values (< 0.005) to 0.0 to avoid '-0.00' in UI."""
@@ -115,20 +125,28 @@ def run_counterfactual_analysis(
     else:
         matched_ids = []
 
-    # Difference-in-Differences (DiD) calculation
-    pre_claim_mean = float(np.mean([r["ndvi"] for r in pre_claim]))
-    post_claim_mean = float(np.mean([r["ndvi"] for r in post_claim]))
+    # Difference-in-Differences (DiD) calculation (with high-tide MNDWI > 0.30 filtering)
+    pre_claim_valid, pre_claim_filtered = _filter_high_tide(pre_claim)
+    post_claim_valid, post_claim_filtered = _filter_high_tide(post_claim)
+    high_tide_passes_filtered = pre_claim_filtered + post_claim_filtered
+
+    pre_claim_mean = float(np.mean([r["ndvi"] for r in pre_claim_valid]))
+    post_claim_mean = float(np.mean([r["ndvi"] for r in post_claim_valid]))
     delta_claim = post_claim_mean - pre_claim_mean
 
     matched_deltas: list[float] = []
     matched_pre_means: list[float] = []
     matched_post_means: list[float] = []
     matched_post_slopes: list[float] = []
+    control_high_tide_filtered = 0
 
     for cid in matched_ids:
         pts = controls[cid]
-        pre_c = [r for r in pts if r["date"] <= planting_ym] or pts[:4]
-        post_c = [r for r in pts if r["date"] > planting_ym] or pts[-2:]
+        pre_c_raw = [r for r in pts if r["date"] <= planting_ym] or pts[:4]
+        post_c_raw = [r for r in pts if r["date"] > planting_ym] or pts[-2:]
+        pre_c, pre_c_flt = _filter_high_tide(pre_c_raw)
+        post_c, post_c_flt = _filter_high_tide(post_c_raw)
+        control_high_tide_filtered += pre_c_flt + post_c_flt
         pre_m = float(np.mean([r["ndvi"] for r in pre_c]))
         post_m = float(np.mean([r["ndvi"] for r in post_c]))
         matched_pre_means.append(pre_m)
@@ -150,8 +168,8 @@ def run_counterfactual_analysis(
     all_deltas: list[float] = []
     for cid in control_ids:
         pts = controls[cid]
-        pre_c = [r for r in pts if r["date"] <= planting_ym] or pts[:4]
-        post_c = [r for r in pts if r["date"] > planting_ym] or pts[-2:]
+        pre_c, _ = _filter_high_tide([r for r in pts if r["date"] <= planting_ym] or pts[:4])
+        post_c, _ = _filter_high_tide([r for r in pts if r["date"] > planting_ym] or pts[-2:])
         all_deltas.append(
             float(np.mean([r["ndvi"] for r in post_c])) - float(np.mean([r["ndvi"] for r in pre_c]))
         )
@@ -160,7 +178,7 @@ def run_counterfactual_analysis(
     )
 
     claim_post_slope = _linear_slope(
-        [r["date"] for r in post_claim], [float(r["ndvi"]) for r in post_claim]
+        [r["date"] for r in post_claim_valid], [float(r["ndvi"]) for r in post_claim_valid]
     )
     control_post_slope = float(np.mean(matched_post_slopes)) if matched_post_slopes else 0.0
 
@@ -215,5 +233,13 @@ def run_counterfactual_analysis(
         "post_planting_ndvi_delta": _clean_float(post_claim_mean - post_ctrl_mean, 4),
         "ndvi_slope_per_year": _clean_float(claim_post_slope, 4),
         "control_slope_per_year": _clean_float(control_post_slope, 4),
+        "tidal_filter_threshold_mndwi": HIGH_TIDE_MNDWI_THRESHOLD,
+        "high_tide_passes_filtered": high_tide_passes_filtered,
+        "control_high_tide_passes_filtered": control_high_tide_filtered,
+        "tidal_water_check_note": (
+            f"Matched on baseline MNDWI; {high_tide_passes_filtered} high-tide "
+            f"{'pass' if high_tide_passes_filtered == 1 else 'passes'} "
+            f"(MNDWI > {HIGH_TIDE_MNDWI_THRESHOLD:.2f}) filtered"
+        ),
         "time_series": aligned_series,
     }

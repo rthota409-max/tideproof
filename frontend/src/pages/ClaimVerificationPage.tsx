@@ -26,7 +26,6 @@ import {
   fetchClaims,
   fetchLedger,
   signoffReconciliation,
-  submitCommunityEvidence,
 } from "../api/client";
 import type { ClaimDetail, ClaimSummary, UserRole } from "../types/tideproof";
 import { VerdictPill } from "../components/VerdictPill";
@@ -81,10 +80,6 @@ export function ClaimVerificationPage({
   const [exportingPdf, setExportingPdf] = useState<boolean>(false);
 
   // Role-based interactive form state
-  const [showEvidenceForm, setShowEvidenceForm] = useState<boolean>(false);
-  const [photoCount, setPhotoCount] = useState<number>(8);
-  const [saplingInput, setSaplingInput] = useState<string>("");
-  const [survivalNotes, setSurvivalNotes] = useState<string>("");
   const [submittingAction, setSubmittingAction] = useState<boolean>(false);
   const [actionToast, setActionToast] = useState<{ message: string; hash: string } | null>(null);
   const [pendingOnlyFilter, setPendingOnlyFilter] = useState<boolean>(false);
@@ -316,8 +311,8 @@ export function ClaimVerificationPage({
     <div className="max-w-7xl mx-auto px-6 py-6 space-y-6">
       {/* Top Selector & Metadata Bar — clean non-overlapping flex/grid */}
       <section className="bg-white border border-[#E2E8F0] rounded-lg p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-3 min-w-0">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2.5 min-w-0">
             <label
               htmlFor="claim-selector"
               className="text-xs font-medium text-[#64748B] uppercase tracking-wider shrink-0"
@@ -380,7 +375,7 @@ export function ClaimVerificationPage({
                 setExportingPdf(false);
               }
             }}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-[#0F766E] hover:bg-[#115E59] text-white text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 shrink-0"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-[#0F766E] hover:bg-[#115E59] text-white text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 shrink-0 self-start lg:self-auto"
           >
             <FileDown className="w-3.5 h-3.5" />
             <span>{exportingPdf ? "Exporting..." : "Export Dossier (PDF)"}</span>
@@ -471,7 +466,7 @@ export function ClaimVerificationPage({
                     interval={3}
                   />
                   <YAxis
-                    domain={[-0.4, 0.8]}
+                    domain={indexMode === "NDVI" ? [-0.2, 1.0] : [-1.0, 1.0]}
                     tick={{ fontSize: 11, fill: "#64748B" }}
                     tickLine={false}
                     axisLine={false}
@@ -661,10 +656,18 @@ export function ClaimVerificationPage({
                   </h3>
                   <DataOriginTag kind="Inferred" />
                 </div>
-                <span className="text-xs font-semibold text-[#0F766E] tabular-nums">
-                  {detail.disturbance_recovery.survival_pct_low}%–
-                  {detail.disturbance_recovery.survival_pct_high}% post-storm retention
-                </span>
+                {detail.disturbance_recovery.status === "insufficient_data" ||
+                detail.disturbance_recovery.survival_pct_low === null ||
+                detail.disturbance_recovery.survival_pct_high === null ? (
+                  <span className="text-xs font-medium text-[#64748B]">
+                    Insufficient post-storm observations
+                  </span>
+                ) : (
+                  <span className="text-xs font-semibold text-[#0F766E] tabular-nums">
+                    {detail.disturbance_recovery.survival_pct_low}%–
+                    {detail.disturbance_recovery.survival_pct_high}% post-storm retention
+                  </span>
+                )}
               </div>
               <p className="text-xs text-[#64748B]">
                 Simulated regional storm impact context ({detail.disturbance_recovery.evaluated_event}):
@@ -673,21 +676,25 @@ export function ClaimVerificationPage({
                 <div className="p-2.5 rounded-md bg-[#F8FAFC] border border-[#E2E8F0]">
                   <span className="text-[#64748B] block">Pre-Storm NDVI</span>
                   <span className="font-semibold text-[#0F172A] tabular-nums mt-0.5 block">
-                    {detail.disturbance_recovery.pre_storm_ndvi.toFixed(2)}
+                    {detail.disturbance_recovery.pre_storm_ndvi !== null
+                      ? detail.disturbance_recovery.pre_storm_ndvi.toFixed(2)
+                      : "—"}
                   </span>
                 </div>
                 <div className="p-2.5 rounded-md bg-[#F8FAFC] border border-[#E2E8F0]">
                   <span className="text-[#64748B] block">Immediate Drop</span>
                   <span className="font-semibold text-[#0F172A] tabular-nums mt-0.5 block">
-                    {detail.disturbance_recovery.immediate_drop > 0 ? "+" : ""}
-                    {detail.disturbance_recovery.immediate_drop.toFixed(2)}
+                    {detail.disturbance_recovery.immediate_drop !== null
+                      ? `${detail.disturbance_recovery.immediate_drop > 0 ? "+" : ""}${detail.disturbance_recovery.immediate_drop.toFixed(2)}`
+                      : "—"}
                   </span>
                 </div>
                 <div className="p-2.5 rounded-md bg-[#F8FAFC] border border-[#E2E8F0]">
                   <span className="text-[#64748B] block">Recovery Slope</span>
                   <span className="font-semibold text-[#0F172A] tabular-nums mt-0.5 block">
-                    {detail.disturbance_recovery.recovery_slope_per_year > 0 ? "+" : ""}
-                    {detail.disturbance_recovery.recovery_slope_per_year.toFixed(2)} / yr
+                    {detail.disturbance_recovery.recovery_slope_per_year !== null
+                      ? `${detail.disturbance_recovery.recovery_slope_per_year > 0 ? "+" : ""}${detail.disturbance_recovery.recovery_slope_per_year.toFixed(2)} / yr`
+                      : "—"}
                   </span>
                 </div>
               </div>
@@ -702,14 +709,13 @@ export function ClaimVerificationPage({
                   What Would Make This Verifiable? ({detail.community_name ?? detail.proponent})
                 </h3>
                 {canSubmitEvidence && (
-                  <button
-                    type="button"
-                    onClick={() => setShowEvidenceForm((v) => !v)}
+                  <a
+                    href="#community-evidence-uploads"
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#0F766E] hover:bg-[#115E59] text-white text-xs font-medium cursor-pointer"
                   >
                     <Camera className="w-3.5 h-3.5" />
-                    <span>Submit Village Evidence</span>
-                  </button>
+                    <span>Upload Field Evidence</span>
+                  </a>
                 )}
               </div>
               <ul className="space-y-1.5 text-xs text-[#92400E] list-disc pl-4 leading-relaxed">
@@ -741,133 +747,13 @@ export function ClaimVerificationPage({
             </section>
           )}
 
-          {/* Village Evidence Submission Panel (Community Lead / Field Auditor) */}
-          {(canSubmitEvidence || (detail.workflow_state?.community_photo_count ?? 0) > 0) && (
-            <section className="bg-white border border-[#E2E8F0] rounded-lg p-5 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h3 className="text-sm font-semibold text-[#0F172A]">
-                    Village Field Evidence Log
-                  </h3>
-                  <p className="text-xs text-[#64748B] mt-0.5">
-                    Geotagged community photos &amp; notebook survival updates signed to SHA-256 ledger.
-                  </p>
-                </div>
-                {canSubmitEvidence && (
-                  <button
-                    type="button"
-                    onClick={() => setShowEvidenceForm((v) => !v)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#0F766E] text-[#0F766E] hover:bg-[#F0FDFA] text-xs font-medium cursor-pointer"
-                  >
-                    <Camera className="w-3.5 h-3.5" />
-                    <span>{showEvidenceForm ? "Close Form" : "Submit Village Evidence"}</span>
-                  </button>
-                )}
-              </div>
-
-              {actionToast && (
-                <div className="p-3 rounded-md bg-[#ECFDF5] border border-[#A7F3D0] text-xs text-[#065F46] space-y-0.5">
-                  <p className="font-semibold">{actionToast.message}</p>
-                  <p className="font-mono-code text-[11px] break-all">
-                    SHA-256 Block Hash: {actionToast.hash}
-                  </p>
-                </div>
-              )}
-
-              {(detail.workflow_state?.community_photo_count ?? 0) > 0 && (
-                <div className="p-3 rounded-md bg-[#F8FAFC] border border-[#E2E8F0] text-xs space-y-1">
-                  <p className="font-medium text-[#0F172A]">
-                    Latest Submission: {detail.workflow_state?.community_photo_count} geotagged photos
-                    {detail.workflow_state?.community_submitted_by
-                      ? ` by ${detail.workflow_state.community_submitted_by}`
-                      : ""}
-                  </p>
-                  {detail.workflow_state?.community_survival_notes && (
-                    <p className="text-[#475569]">{detail.workflow_state.community_survival_notes}</p>
-                  )}
-                </div>
-              )}
-
-              {showEvidenceForm && canSubmitEvidence && (
-                <form
-                  onSubmit={async (e) => {
-                    e.preventDefault();
-                    if (!survivalNotes.trim()) return;
-                    try {
-                      setSubmittingAction(true);
-                      const res = await submitCommunityEvidence(detail.claim_id, {
-                        photo_count: photoCount,
-                        sapling_count: saplingInput ? Number(saplingInput) : undefined,
-                        survival_notes: survivalNotes.trim(),
-                      });
-                      detailCacheRef.current[detail.claim_id] = res.claim_detail;
-                      setDetail(res.claim_detail);
-                      setShowEvidenceForm(false);
-                      setSurvivalNotes("");
-                      setSaplingInput("");
-                      setActionToast({
-                        message: `Village evidence recorded on Block #${res.ledger_block.block_index}`,
-                        hash: res.ledger_block.block_hash,
-                      });
-                      onLedgerUpdated();
-                    } finally {
-                      setSubmittingAction(false);
-                    }
-                  }}
-                  className="p-3.5 rounded-md bg-[#F8FAFC] border border-[#E2E8F0] space-y-3"
-                >
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-[11px] font-medium text-[#475569] mb-1">
-                        Geotagged Photo Count
-                      </label>
-                      <input
-                        type="number"
-                        min={1}
-                        max={500}
-                        value={photoCount}
-                        onChange={(e) => setPhotoCount(Number(e.target.value))}
-                        className="w-full px-2.5 py-1.5 rounded border border-[#CBD5E1] bg-white text-xs tabular-nums"
-                        required
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-medium text-[#475569] mb-1">
-                        Updated Notebook Sapling Count (optional)
-                      </label>
-                      <input
-                        type="number"
-                        min={0}
-                        value={saplingInput}
-                        onChange={(e) => setSaplingInput(e.target.value)}
-                        placeholder="e.g. 14500"
-                        className="w-full px-2.5 py-1.5 rounded border border-[#CBD5E1] bg-white text-xs tabular-nums"
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-medium text-[#475569] mb-1">
-                      Survival &amp; Field Notes
-                    </label>
-                    <input
-                      type="text"
-                      value={survivalNotes}
-                      onChange={(e) => setSurvivalNotes(e.target.value)}
-                      placeholder="e.g. 8 geotagged canal-bank photos; ~78% sapling survival observed."
-                      className="w-full px-2.5 py-1.5 rounded border border-[#CBD5E1] bg-white text-xs"
-                      required
-                    />
-                  </div>
-                  <button
-                    type="submit"
-                    disabled={submittingAction}
-                    className="px-3.5 py-1.5 rounded-md bg-[#0F766E] hover:bg-[#115E59] text-white text-xs font-medium cursor-pointer disabled:opacity-50"
-                  >
-                    {submittingAction ? "Signing to Ledger..." : "Record & Sign SHA-256 Block"}
-                  </button>
-                </form>
-              )}
-            </section>
+          {actionToast && (
+            <div className="p-3 rounded-md bg-[#ECFDF5] border border-[#A7F3D0] text-xs text-[#065F46] space-y-0.5">
+              <p className="font-semibold">{actionToast.message}</p>
+              <p className="font-mono-code text-[11px] break-all">
+                SHA-256 Block Hash: {actionToast.hash}
+              </p>
+            </div>
           )}
 
           {/* Three-Source Intake Reconciliation */}
@@ -1020,12 +906,14 @@ export function ClaimVerificationPage({
           )}
 
           {/* Community Uploaded Evidence & Files (with Verifier Review Controls) */}
-          <EvidenceUploadsCard
-            claimId={detail.claim_id}
-            userRole={userRole}
-            allowUpload={true}
-            onLedgerUpdated={onLedgerUpdated}
-          />
+          <div id="community-evidence-uploads">
+            <EvidenceUploadsCard
+              claimId={detail.claim_id}
+              userRole={userRole}
+              allowUpload={canSubmitEvidence}
+              onLedgerUpdated={onLedgerUpdated}
+            />
+          </div>
         </div>
 
         {/* Side Column */}
@@ -1033,11 +921,16 @@ export function ClaimVerificationPage({
           {/* Evidence-Sufficiency Score (0-100) */}
           <section className="bg-white border border-[#E2E8F0] rounded-lg p-5">
             <div className="flex items-baseline justify-between mb-4">
-              <div className="flex items-center gap-2">
-                <h2 className="text-sm font-semibold text-[#0F172A]">
-                  Evidence-Sufficiency
-                </h2>
-                <DataOriginTag kind="Inferred" />
+              <div>
+                <div className="flex items-center gap-2">
+                  <h2 className="text-sm font-semibold text-[#0F172A]">
+                    Evidence-Sufficiency
+                  </h2>
+                  <DataOriginTag kind="Inferred" />
+                </div>
+                <span className="text-[10px] text-[#64748B] block">
+                  Satellite Data Quality
+                </span>
               </div>
               <span className="text-2xl font-semibold text-[#0F172A] tabular-nums">
                 {suffScore100}
@@ -1106,6 +999,14 @@ export function ClaimVerificationPage({
               <span className="text-xs text-[#475569]">Pre-Restoration GMW Cover</span>
               <span className="text-sm font-semibold text-[#0F172A] tabular-nums">
                 {stats.gmw_baseline_overlap_pct.toFixed(1)}%
+              </span>
+            </div>
+
+            <div className="p-3 rounded-md bg-[#F8FAFC] border border-[#E2E8F0] flex items-center justify-between gap-3">
+              <span className="text-xs text-[#475569]">Tidal Water Check (MNDWI)</span>
+              <span className="text-xs font-medium text-[#0F172A] tabular-nums text-right">
+                {stats.tidal_water_check_note ??
+                  `Matched on baseline MNDWI; ${stats.high_tide_passes_filtered ?? 0} high-tide passes filtered`}
               </span>
             </div>
 

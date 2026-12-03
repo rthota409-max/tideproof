@@ -96,7 +96,7 @@ export function ValidationPage() {
       <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
         <div className="bg-white border border-[#E2E8F0] rounded-lg p-4">
           <p className="text-[11px] font-medium text-[#64748B] uppercase tracking-wider">
-            Precision
+            Macro Precision
           </p>
           <p className="text-2xl font-semibold text-[#0F172A] tabular-nums mt-1">
             {(m.precision * 100).toFixed(1)}%
@@ -107,7 +107,7 @@ export function ValidationPage() {
         </div>
         <div className="bg-white border border-[#E2E8F0] rounded-lg p-4">
           <p className="text-[11px] font-medium text-[#64748B] uppercase tracking-wider">
-            Recall
+            Macro Recall
           </p>
           <p className="text-2xl font-semibold text-[#0F172A] tabular-nums mt-1">
             {(m.recall * 100).toFixed(1)}%
@@ -118,7 +118,7 @@ export function ValidationPage() {
         </div>
         <div className="bg-white border border-[#E2E8F0] rounded-lg p-4">
           <p className="text-[11px] font-medium text-[#64748B] uppercase tracking-wider">
-            F1 Score
+            Macro F1 Score
           </p>
           <p className="text-2xl font-semibold text-[#0F172A] tabular-nums mt-1">
             {((m.f1 ?? 0) * 100).toFixed(1)}%
@@ -129,10 +129,13 @@ export function ValidationPage() {
         </div>
         <div className="bg-white border border-[#E2E8F0] rounded-lg p-4">
           <p className="text-[11px] font-medium text-[#64748B] uppercase tracking-wider">
-            False Positive Rate
+            False Contradiction
           </p>
           <p className="text-2xl font-semibold text-[#0F172A] tabular-nums mt-1">
-            {(m.false_positive_rate * 100).toFixed(1)}%
+            {((m.false_contradiction_rate ?? m.false_positive_rate) * 100).toFixed(1)}%
+          </p>
+          <p className="text-[10px] text-[#64748B] mt-0.5">
+            NYV/Consistent → CTD
           </p>
         </div>
         <div className="bg-white border border-[#E2E8F0] rounded-lg p-4">

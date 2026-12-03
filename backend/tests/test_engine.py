@@ -77,7 +77,11 @@ def test_verdict_explanations_and_carbon_bounds() -> None:
             assert carbon["estimate_tco2e_low"] is None
             assert carbon["withheld_reason"]
         assert "disturbance_recovery" in claim
-        assert claim["disturbance_recovery"]["survival_pct_low"] < claim["disturbance_recovery"]["survival_pct_high"]
+        if claim["disturbance_recovery"].get("status") == "insufficient_data":
+            assert claim["disturbance_recovery"]["survival_pct_low"] is None
+            assert claim["disturbance_recovery"]["survival_pct_high"] is None
+        else:
+            assert claim["disturbance_recovery"]["survival_pct_low"] < claim["disturbance_recovery"]["survival_pct_high"]
 
 
 def test_api_claims_and_detail_endpoints() -> None:
@@ -226,3 +230,57 @@ def test_validation_stress_suite_confusion_matrix() -> None:
     assert len(body["known_failure_modes"]) >= 2
     cm = body["confusion_matrix"]
     assert cm["DISPUTED"]["DISPUTED"] == 40
+
+
+def test_spatial_sliver_below_0_1_ha_ignored() -> None:
+    from backend.services.spatial import detect_overlaps
+
+    # ~111m x 111m square (~1.23 ha) and a second overlapping by ~0.04 ha (< 0.1 ha sliver)
+    poly_a = {
+        "type": "Polygon",
+        "coordinates": [[[79.8000, 11.4000], [79.8010, 11.4000], [79.8010, 11.4010], [79.8000, 11.4010], [79.8000, 11.4000]]],
+    }
+    poly_sliver = {
+        "type": "Polygon",
+        "coordinates": [[[79.80096, 11.4000], [79.80196, 11.4000], [79.80196, 11.4010], [79.80096, 11.4010], [79.80096, 11.4000]]],
+    }
+    res_sliver = detect_overlaps([
+        {"claim_code": "A", "organization_name": "OrgA", "geometry_geojson": poly_a},
+        {"claim_code": "B", "organization_name": "OrgB", "geometry_geojson": poly_sliver},
+    ])
+    assert res_sliver["A"]["overlap_ids"] == []
+    assert res_sliver["B"]["overlap_ids"] == []
+
+    # Larger overlap (~0.5 ha >= 0.1 ha) must still be flagged
+    poly_real = {
+        "type": "Polygon",
+        "coordinates": [[[79.8005, 11.4000], [79.8015, 11.4000], [79.8015, 11.4010], [79.8005, 11.4010], [79.8005, 11.4000]]],
+    }
+    res_real = detect_overlaps([
+        {"claim_code": "A", "organization_name": "OrgA", "geometry_geojson": poly_a},
+        {"claim_code": "C", "organization_name": "OrgC", "geometry_geojson": poly_real},
+    ])
+    assert res_real["A"]["overlap_ids"] == ["C"]
+    assert res_real["A"]["total_overlap_ha"] >= 0.1
+
+
+def test_mndwi_high_tide_filtering_in_counterfactual() -> None:
+    from backend.services.counterfactual import run_counterfactual_analysis
+
+    claim = {"claimed_planting_date": "2022-01-01", "data_origin": "synthetic"}
+    ts_rows = [
+        {"plot_type": "claim", "control_id": None, "date": "2021-01", "ndvi": 0.12, "mndwi": 0.10, "data_origin": "synthetic"},
+        {"plot_type": "claim", "control_id": None, "date": "2021-07", "ndvi": 0.14, "mndwi": 0.12, "data_origin": "synthetic"},
+        {"plot_type": "claim", "control_id": None, "date": "2023-01", "ndvi": 0.35, "mndwi": 0.05, "data_origin": "synthetic"},
+        # High-tide submerged pass (mndwi = 0.45 > 0.30) with depressed ndvi = -0.15
+        {"plot_type": "claim", "control_id": None, "date": "2023-07", "ndvi": -0.15, "mndwi": 0.45, "data_origin": "synthetic"},
+        {"plot_type": "control_pool", "control_id": "C1", "date": "2021-01", "ndvi": 0.12, "mndwi": 0.10, "data_origin": "synthetic"},
+        {"plot_type": "control_pool", "control_id": "C1", "date": "2021-07", "ndvi": 0.13, "mndwi": 0.11, "data_origin": "synthetic"},
+        {"plot_type": "control_pool", "control_id": "C1", "date": "2023-01", "ndvi": 0.14, "mndwi": 0.10, "data_origin": "synthetic"},
+        {"plot_type": "control_pool", "control_id": "C1", "date": "2023-07", "ndvi": 0.14, "mndwi": 0.11, "data_origin": "synthetic"},
+    ]
+    res = run_counterfactual_analysis(claim, ts_rows, n_neighbors=1)
+    assert res["high_tide_passes_filtered"] == 1
+    # post_claim_mean should be 0.35 (excluding -0.15), pre_claim_mean = 0.13 -> delta_claim = 0.22
+    assert abs(res["delta_claim"] - 0.22) < 0.01
+    assert "1 high-tide pass" in res["tidal_water_check_note"]

@@ -46,8 +46,25 @@ def evaluate_disturbance_recovery(
     applicable = [ev for ev in REGIONAL_STORM_EVENTS if ev["quarter"] >= planting_ym]
     target_ev = applicable[-1] if applicable else REGIONAL_STORM_EVENTS[1]
 
-    pre_ndvi = by_date.get(target_ev["quarter"], 0.15)
-    post_ndvi = by_date.get(target_ev["post_quarter"], pre_ndvi)
+    has_pre = target_ev["quarter"] in by_date
+    has_post = target_ev["post_quarter"] in by_date
+
+    if not (has_pre and has_post):
+        return {
+            "status": "insufficient_data",
+            "events": REGIONAL_STORM_EVENTS,
+            "evaluated_event": target_ev["label"],
+            "pre_storm_ndvi": None,
+            "post_storm_ndvi": None,
+            "immediate_drop": None,
+            "recovery_slope_per_year": None,
+            "survival_pct_low": None,
+            "survival_pct_high": None,
+            "data_origin": "Inferred",
+        }
+
+    pre_ndvi = by_date[target_ev["quarter"]]
+    post_ndvi = by_date[target_ev["post_quarter"]]
     rec_ndvi = by_date.get(target_ev["recovery_quarter"], post_ndvi)
 
     immediate_drop = round(post_ndvi - pre_ndvi, 4)
@@ -67,6 +84,7 @@ def evaluate_disturbance_recovery(
         high_pct = max(low_pct + 8, min(96, center + 7))
 
     return {
+        "status": "ok",
         "events": REGIONAL_STORM_EVENTS,
         "evaluated_event": target_ev["label"],
         "pre_storm_ndvi": round(pre_ndvi, 4),
