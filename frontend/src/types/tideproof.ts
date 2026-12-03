@@ -73,12 +73,44 @@ export interface VerdictExplanation {
 }
 
 export interface IndicativeCarbon {
-  estimate_tco2e_low: number;
-  estimate_tco2e_mid: number;
-  estimate_tco2e_high: number;
+  status?: "indicative" | "withheld";
+  withheld_reason?: string | null;
+  estimate_tco2e_low: number | null;
+  estimate_tco2e_mid: number | null;
+  estimate_tco2e_high: number | null;
   unit: string;
   assumptions: string[];
   uncertainty_note: string;
+}
+
+export interface StormEvent {
+  event_id: string;
+  label: string;
+  quarter: string;
+  post_quarter: string;
+  recovery_quarter: string;
+  context: string;
+}
+
+export interface DisturbanceRecovery {
+  events: StormEvent[];
+  evaluated_event: string;
+  pre_storm_ndvi: number;
+  post_storm_ndvi: number;
+  immediate_drop: number;
+  recovery_slope_per_year: number;
+  survival_pct_low: number;
+  survival_pct_high: number;
+  data_origin: string;
+}
+
+export interface StacMetadata {
+  data_origin: string;
+  stac_collection: string;
+  scene_id: string;
+  acquisition_date: string;
+  scene_cloud_cover_pct: number;
+  gmw_citation: string;
 }
 
 export interface SourceRecord {
@@ -116,6 +148,9 @@ export interface ClaimDetail extends ClaimSummary {
   verdict_explanation: VerdictExplanation;
   indicative_carbon: IndicativeCarbon;
   source_reconciliation?: SourceReconciliation;
+  disturbance_recovery?: DisturbanceRecovery;
+  data_origin?: string;
+  stac_metadata?: StacMetadata | null;
 }
 
 export interface LedgerBlock {
@@ -134,6 +169,9 @@ export interface LedgerBlock {
 
 export interface LedgerResponse {
   valid: boolean;
+  chain_valid?: boolean;
+  anchor_status?: "matched" | "mismatch" | "unanchored";
+  anchored_hash?: string | null;
   total_blocks: number;
   broken_block_indices: number[];
   tampered_block_indices: number[];
@@ -148,12 +186,23 @@ export interface ValidationDetector {
   summary: string;
 }
 
+export interface MisclassifiedCase {
+  test_id: string;
+  expected: Verdict;
+  predicted: Verdict;
+  reason: string;
+}
+
 export interface ValidationResponse {
   total_cases: number;
   tamper_tests: number;
   metrics: {
     precision: number;
+    precision_ci_95?: [number, number];
     recall: number;
+    recall_ci_95?: [number, number];
+    f1?: number;
+    f1_ci_95?: [number, number];
     false_positive_rate: number;
     overall_accuracy_pct: number;
     tamper_detection_rate_pct: number;
@@ -161,6 +210,8 @@ export interface ValidationResponse {
   };
   verdict_labels: Verdict[];
   confusion_matrix: Record<Verdict, Record<Verdict, number>>;
+  misclassified_cases?: MisclassifiedCase[];
+  known_failure_modes?: string[];
   detectors: ValidationDetector[];
 }
 

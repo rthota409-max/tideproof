@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
+import { QRCodeSVG } from "qrcode.react";
 import {
+  Anchor,
   AlertOctagon,
   Check,
   CheckCircle2,
@@ -29,6 +31,7 @@ export function AuditTrailPage() {
   const [error, setError] = useState<string | null>(null);
   const [expandedBlock, setExpandedBlock] = useState<number | null>(null);
   const [copiedHash, setCopiedHash] = useState<string | null>(null);
+  const [anchoredHash, setAnchoredHash] = useState<string>("");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -69,12 +72,20 @@ export function AuditTrailPage() {
     window.setTimeout(() => setCopiedHash(null), 1500);
   };
 
+  const handleCopyAndAnchorHead = () => {
+    if (!ledger?.latest_block_hash) return;
+    navigator.clipboard?.writeText(ledger.latest_block_hash);
+    setAnchoredHash(ledger.latest_block_hash);
+    setCopiedHash(ledger.latest_block_hash);
+    window.setTimeout(() => setCopiedHash(null), 1500);
+  };
+
   return (
     <div className="max-w-7xl mx-auto px-6 py-6 space-y-6">
       {/* Header & Controls */}
       <section className="bg-white border border-[#E2E8F0] rounded-lg p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="text-base font-semibold text-[#0F172A]">
               Tamper-Evident Audit Trail (Local SHA-256 Hash Chain)
             </h1>
@@ -89,13 +100,19 @@ export function AuditTrailPage() {
                 {ledger.valid ? (
                   <>
                     <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>Chain Integrity Verified</span>
+                    <span>
+                      {ledger.anchor_status === "matched"
+                        ? "Chain & Anchored Head Verified"
+                        : "Chain Integrity Verified"}
+                    </span>
                   </>
                 ) : (
                   <>
                     <AlertOctagon className="w-3.5 h-3.5" />
                     <span>
-                      Tampering Detected ({ledger.broken_block_indices.length} broken blocks)
+                      {ledger.anchor_status === "mismatch"
+                        ? "Anchored Head Mismatch (Possible Full Rewrite)"
+                        : `Tampering Detected (${ledger.broken_block_indices.length} broken blocks)`}
                     </span>
                   </>
                 )}
@@ -113,7 +130,7 @@ export function AuditTrailPage() {
           <button
             type="button"
             disabled={busyAction !== null}
-            onClick={() => handleAction("verify", verifyLedger)}
+            onClick={() => handleAction("verify", () => verifyLedger(anchoredHash))}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[#0F766E] hover:bg-[#115E59] text-white text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
           >
             <ShieldCheck className="w-3.5 h-3.5" />
@@ -139,6 +156,60 @@ export function AuditTrailPage() {
           </button>
         </div>
       </section>
+
+      {/* Publish Head Hash & External Anchor Verification Card */}
+      {ledger && (
+        <section className="bg-white border border-[#E2E8F0] rounded-lg p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
+          <div className="flex items-center gap-4">
+            <div className="p-2 bg-white border border-[#E2E8F0] rounded-md shrink-0">
+              <QRCodeSVG value={ledger.latest_block_hash} size={80} level="M" />
+            </div>
+            <div className="space-y-1.5 min-w-0">
+              <div className="flex items-center gap-2">
+                <Anchor className="w-4 h-4 text-[#0F766E]" />
+                <h2 className="text-sm font-semibold text-[#0F172A]">
+                  Publish Head Hash (External Anchor)
+                </h2>
+              </div>
+              <p className="text-xs text-[#64748B] leading-relaxed">
+                Publishing or anchoring the latest head hash externally allows detection of a full
+                privileged database rebuild.
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-mono-code text-xs text-[#0F172A] bg-[#F8FAFC] border border-[#E2E8F0] px-2.5 py-1 rounded break-all">
+                  {ledger.latest_block_hash}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleCopyAndAnchorHead}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-[#CBD5E1] bg-white hover:bg-[#F1F5F9] text-xs font-medium text-[#0F172A] cursor-pointer"
+                >
+                  {copiedHash === ledger.latest_block_hash ? (
+                    <Check className="w-3.5 h-3.5 text-[#0F766E]" />
+                  ) : (
+                    <Copy className="w-3.5 h-3.5 text-[#475569]" />
+                  )}
+                  <span>Copy / Anchor Current Head</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="w-full md:w-80 space-y-1.5 shrink-0">
+            <label htmlFor="anchored-hash-input" className="text-xs font-medium text-[#475569] block">
+              Anchored Hash (Optional Verification Input)
+            </label>
+            <input
+              id="anchored-hash-input"
+              type="text"
+              value={anchoredHash}
+              onChange={(e) => setAnchoredHash(e.target.value)}
+              placeholder="Paste published SHA-256 head hash..."
+              className="w-full px-3 py-1.5 rounded-md border border-[#CBD5E1] bg-white text-xs font-mono-code text-[#0F172A] focus:outline-none focus:border-[#0F766E]"
+            />
+          </div>
+        </section>
+      )}
 
       {error && (
         <div className="p-4 rounded-lg bg-[#FFF1F2] border border-[#FECDD3] text-xs text-[#9F1239]">

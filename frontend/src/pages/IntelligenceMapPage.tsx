@@ -54,6 +54,8 @@ export function IntelligenceMapPage({ onOpenVerification }: IntelligenceMapPageP
   const [activeFilter, setActiveFilter] = useState<"ALL" | Verdict>("ALL");
   const [showGmw, setShowGmw] = useState<boolean>(true);
   const [highlightOverlaps, setHighlightOverlaps] = useState<boolean>(true);
+  const [offlineBasemap, setOfflineBasemap] = useState<boolean>(false);
+  const [offlineGeoJson, setOfflineGeoJson] = useState<GeoJSON.FeatureCollection | null>(null);
   const [mapReady, setMapReady] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -64,10 +66,15 @@ export function IntelligenceMapPage({ onOpenVerification }: IntelligenceMapPageP
     async function load() {
       try {
         setLoading(true);
-        const [claimsRes, gmwRes] = await Promise.all([fetchClaims(), fetchGmwLayer()]);
+        const [claimsRes, gmwRes, offlineRes] = await Promise.all([
+          fetchClaims(),
+          fetchGmwLayer(),
+          fetch("/pichavaram_offline_basemap.geojson").then((r) => (r.ok ? r.json() : null)).catch(() => null),
+        ]);
         if (!cancelled) {
           setClaims(claimsRes.claims);
           setGmwData(gmwRes);
+          if (offlineRes) setOfflineGeoJson(offlineRes as GeoJSON.FeatureCollection);
           setError(null);
         }
       } catch (err) {
@@ -150,6 +157,45 @@ export function IntelligenceMapPage({ onOpenVerification }: IntelligenceMapPageP
     map.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-right");
 
     map.on("load", () => {
+      // Offline coastal basemap source & layers (fallback when tiles fail or toggled)
+      map.addSource("offline-basemap", {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: [] },
+      });
+      map.addLayer(
+        {
+          id: "offline-land-fill",
+          type: "fill",
+          source: "offline-basemap",
+          filter: ["==", ["get", "kind"], "land"],
+          paint: { "fill-color": "#F1F5F9" },
+          layout: { visibility: "none" },
+        },
+        "osm-light-layer"
+      );
+      map.addLayer(
+        {
+          id: "offline-water-fill",
+          type: "fill",
+          source: "offline-basemap",
+          filter: ["==", ["get", "kind"], "waterway"],
+          paint: { "fill-color": "#E0F2FE" },
+          layout: { visibility: "none" },
+        },
+        "osm-light-layer"
+      );
+      map.addLayer(
+        {
+          id: "offline-coast-line",
+          type: "line",
+          source: "offline-basemap",
+          filter: ["==", ["get", "kind"], "coastline"],
+          paint: { "line-color": "#94A3B8", "line-width": 1.5 },
+          layout: { visibility: "none" },
+        },
+        "osm-light-layer"
+      );
+
       // GMW baseline source & layers
       map.addSource("gmw-baseline", {
         type: "geojson",
@@ -230,6 +276,12 @@ export function IntelligenceMapPage({ onOpenVerification }: IntelligenceMapPageP
       setMapReady(true);
     });
 
+    map.on("error", (ev) => {
+      if ((ev as { sourceId?: string }).sourceId === "osm-light") {
+        setOfflineBasemap(true);
+      }
+    });
+
     mapRef.current = map;
 
     return () => {
@@ -273,6 +325,16 @@ export function IntelligenceMapPage({ onOpenVerification }: IntelligenceMapPageP
       gmwSrc.setData(gmwData as unknown as GeoJSON.FeatureCollection);
     }
 
+    const offlineSrc = map.getSource("offline-basemap") as maplibregl.GeoJSONSource | undefined;
+    if (offlineSrc && offlineGeoJson) {
+      offlineSrc.setData(offlineGeoJson);
+    }
+
+    map.setLayoutProperty("osm-light-layer", "visibility", offlineBasemap ? "none" : "visible");
+    map.setLayoutProperty("offline-land-fill", "visibility", offlineBasemap ? "visible" : "none");
+    map.setLayoutProperty("offline-water-fill", "visibility", offlineBasemap ? "visible" : "none");
+    map.setLayoutProperty("offline-coast-line", "visibility", offlineBasemap ? "visible" : "none");
+
     map.setLayoutProperty("gmw-fill", "visibility", showGmw ? "visible" : "none");
     map.setLayoutProperty("gmw-outline", "visibility", showGmw ? "visible" : "none");
     map.setLayoutProperty(
@@ -280,7 +342,7 @@ export function IntelligenceMapPage({ onOpenVerification }: IntelligenceMapPageP
       "visibility",
       highlightOverlaps ? "visible" : "none"
     );
-  }, [claimsGeoJson, gmwData, showGmw, highlightOverlaps, mapReady]);
+  }, [claimsGeoJson, gmwData, offlineGeoJson, offlineBasemap, showGmw, highlightOverlaps, mapReady]);
 
   return (
     <div className="relative w-full h-[calc(100vh-56px)] bg-[#F8FAFC] overflow-hidden">
@@ -321,6 +383,15 @@ export function IntelligenceMapPage({ onOpenVerification }: IntelligenceMapPageP
               type="checkbox"
               checked={highlightOverlaps}
               onChange={(e) => setHighlightOverlaps(e.target.checked)}
+              className="accent-[#0F766E] w-3.5 h-3.5 cursor-pointer"
+            />
+          </label>
+          <label className="flex items-center justify-between text-xs text-[#475569] cursor-pointer select-none py-1">
+            <span>Offline Basemap</span>
+            <input
+              type="checkbox"
+              checked={offlineBasemap}
+              onChange={(e) => setOfflineBasemap(e.target.checked)}
               className="accent-[#0F766E] w-3.5 h-3.5 cursor-pointer"
             />
           </label>

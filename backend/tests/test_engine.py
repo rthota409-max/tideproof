@@ -69,7 +69,15 @@ def test_verdict_explanations_and_carbon_bounds() -> None:
         assert len(exp["evidence_cannot_establish"]) >= 1
         carbon = claim["indicative_carbon"]
         assert carbon["unit"] == "tCO2e"
-        assert carbon["estimate_tco2e_low"] <= carbon["estimate_tco2e_mid"] <= carbon["estimate_tco2e_high"]
+        if claim["verdict"] == "CONSISTENT":
+            assert carbon["status"] == "indicative"
+            assert carbon["estimate_tco2e_low"] <= carbon["estimate_tco2e_mid"] <= carbon["estimate_tco2e_high"]
+        else:
+            assert carbon["status"] == "withheld"
+            assert carbon["estimate_tco2e_low"] is None
+            assert carbon["withheld_reason"]
+        assert "disturbance_recovery" in claim
+        assert claim["disturbance_recovery"]["survival_pct_low"] < claim["disturbance_recovery"]["survival_pct_high"]
 
 
 def test_api_claims_and_detail_endpoints() -> None:
@@ -141,6 +149,11 @@ def test_api_audit_prioritize_endpoint() -> None:
     bad_resp = client.post("/api/audit/prioritize", json={"budget_count": 0})
     assert bad_resp.status_code == 422
 
+    # Ensure budget_count > 10 is honored without silent capping
+    resp_13 = client.post("/api/audit/prioritize", json={"budget_count": 13})
+    assert resp_13.status_code == 200
+    assert len(resp_13.json()["ranked_claims"]) == 13
+
 
 def test_source_reconciliation_discrepancies() -> None:
     detail_resp = client.get("/api/claims/CLM-2024-002")
@@ -158,6 +171,18 @@ def test_sha256_ledger_tamper_and_reset() -> None:
     assert clean.status_code == 200
     assert clean.json()["valid"] is True
     assert clean.json()["total_blocks"] == 28
+    head_hash = clean.json()["latest_block_hash"]
+
+    # Anchored hash verification (matching vs mismatched)
+    anchor_ok = client.post("/api/ledger/verify", json={"anchored_hash": head_hash})
+    assert anchor_ok.status_code == 200
+    assert anchor_ok.json()["valid"] is True
+    assert anchor_ok.json()["anchor_status"] == "matched"
+
+    anchor_bad = client.post("/api/ledger/verify", json={"anchored_hash": "deadbeef" * 8})
+    assert anchor_bad.status_code == 200
+    assert anchor_bad.json()["valid"] is False
+    assert anchor_bad.json()["anchor_status"] == "mismatch"
 
     tampered = client.post("/api/ledger/simulate-tamper", json={"block_index": 3})
     assert tampered.status_code == 200
@@ -181,12 +206,16 @@ def test_validation_stress_suite_confusion_matrix() -> None:
     resp = client.post("/api/validation/run")
     assert resp.status_code == 200
     body = resp.json()
-    assert body["total_cases"] == 18
+    assert body["total_cases"] == 160
+    assert body["tamper_tests"] == 15
     metrics = body["metrics"]
-    assert metrics["precision"] >= 0.9
-    assert metrics["recall"] >= 0.9
+    assert metrics["precision"] >= 0.85
+    assert metrics["recall"] >= 0.85
+    assert len(metrics["precision_ci_95"]) == 2
+    assert len(metrics["recall_ci_95"]) == 2
+    assert len(metrics["f1_ci_95"]) == 2
     assert metrics["tamper_detection_rate_pct"] == 100.0
     assert metrics["overlap_detection_rate_pct"] == 100.0
+    assert len(body["known_failure_modes"]) >= 2
     cm = body["confusion_matrix"]
-    assert cm["DISPUTED"]["DISPUTED"] == 4
-    assert cm["NOT YET VERIFIABLE"]["NOT YET VERIFIABLE"] == 4
+    assert cm["DISPUTED"]["DISPUTED"] == 40

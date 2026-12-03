@@ -148,21 +148,30 @@ export async function exportClaimDossierPdf(
   }
   y += 6;
 
-  // Indicative Carbon Range
+  // Indicative Carbon Range (or Withheld)
   const c = detail.indicative_carbon;
   addWrappedText("Indicative Carbon Range (Not Certified)", 10.5, [15, 23, 42], true);
-  addWrappedText(
-    `Low: ${c.estimate_tco2e_low.toLocaleString()} ${c.unit}  |  Central: ${c.estimate_tco2e_mid.toLocaleString()} ${c.unit}  |  High: ${c.estimate_tco2e_high.toLocaleString()} ${c.unit}`,
-    9.5,
-    [15, 23, 42]
-  );
+  if (c.status === "withheld" || c.estimate_tco2e_low === null) {
+    addWrappedText(
+      `Withheld — ${c.withheld_reason ?? "Verification criteria not yet met."}`,
+      9.5,
+      [159, 18, 57],
+      true
+    );
+  } else {
+    addWrappedText(
+      `Low: ${c.estimate_tco2e_low.toLocaleString()} ${c.unit}  |  Central: ${(c.estimate_tco2e_mid ?? 0).toLocaleString()} ${c.unit}  |  High: ${(c.estimate_tco2e_high ?? 0).toLocaleString()} ${c.unit}`,
+      9.5,
+      [15, 23, 42]
+    );
+  }
   addWrappedText(c.uncertainty_note, 8.5, [100, 116, 139]);
   y += 6;
 
   // Limitations
   addWrappedText("Limitations & Scope", 10.5, [15, 23, 42], true);
   addWrappedText(
-    "Optical Sentinel-2 indices cannot distinguish manual planting from natural recruitment or measure soil organic carbon directly. TideProof is an audit-intelligence tool and not a legal carbon certification.",
+    "Optical Sentinel-2 indices cannot distinguish manual planting from natural recruitment or measure soil organic carbon directly. TideProof is an audit-intelligence tool and not a legal carbon certification. A full database rebuild by a privileged attacker is only detectable if the head hash was previously published/anchored externally.",
     8.5,
     [71, 85, 105]
   );

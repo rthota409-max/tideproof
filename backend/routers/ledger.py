@@ -16,6 +16,10 @@ class TamperRequest(BaseModel):
     block_index: int | None = None
 
 
+class VerifyLedgerRequest(BaseModel):
+    anchored_hash: str | None = None
+
+
 @router.get("")
 def get_ledger() -> dict[str, Any]:
     """Return all hash-chain blocks and current integrity status."""
@@ -23,9 +27,10 @@ def get_ledger() -> dict[str, Any]:
 
 
 @router.post("/verify")
-def post_verify_ledger() -> dict[str, Any]:
-    """Recompute every SHA-256 hash sequentially from genesis block."""
-    return verify_ledger()
+def post_verify_ledger(payload: VerifyLedgerRequest | None = None) -> dict[str, Any]:
+    """Recompute every SHA-256 hash sequentially from genesis block and check optional anchored hash."""
+    anchored = payload.anchored_hash if payload else None
+    return verify_ledger(anchored_hash=anchored)
 
 
 @router.post("/simulate-tamper")

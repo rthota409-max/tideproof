@@ -69,8 +69,11 @@ export function fetchLedger(signal?: AbortSignal): Promise<LedgerResponse> {
   return requestJson<LedgerResponse>("/api/ledger", { signal });
 }
 
-export function verifyLedger(): Promise<LedgerResponse> {
-  return requestJson<LedgerResponse>("/api/ledger/verify", { method: "POST" });
+export function verifyLedger(anchoredHash?: string): Promise<LedgerResponse> {
+  return requestJson<LedgerResponse>("/api/ledger/verify", {
+    method: "POST",
+    body: JSON.stringify(anchoredHash ? { anchored_hash: anchoredHash } : {}),
+  });
 }
 
 export function simulateLedgerTamper(blockIndex?: number): Promise<LedgerResponse> {

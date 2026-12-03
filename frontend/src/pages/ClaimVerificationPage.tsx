@@ -199,13 +199,25 @@ export function ClaimVerificationPage({
             >
               {(claimsList.length > 0 ? claimsList : [detail]).map((c) => (
                 <option key={c.claim_id} value={c.claim_id}>
-                  {c.claim_id} — {c.project_name} ({c.verdict})
+                  {c.claim_id} — {c.project_name}
                 </option>
               ))}
             </select>
             <div className="flex items-center gap-1.5 shrink-0">
               <VerdictPill verdict={detail.verdict} />
               <DataOriginTag kind="Inferred" />
+              {detail.stac_metadata ? (
+                <span
+                  title={`Verified Element84 STAC Scene: ${detail.stac_metadata.scene_id} (${detail.stac_metadata.acquisition_date}) | ${detail.stac_metadata.gmw_citation}`}
+                  className="px-2 py-0.5 rounded text-[10px] font-medium bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46]"
+                >
+                  Real STAC Metadata
+                </span>
+              ) : (
+                <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-[#F8FAFC] border border-[#E2E8F0] text-[#64748B]">
+                  Synthetic / Demo
+                </span>
+              )}
             </div>
           </div>
 
@@ -330,16 +342,30 @@ export function ClaimVerificationPage({
                   {plantingMarker && (
                     <ReferenceLine
                       x={plantingMarker}
-                      stroke="#94A3B8"
+                      stroke="#0F766E"
                       strokeDasharray="4 4"
                       label={{
                         value: `Planting: ${detail.planting_year}`,
                         position: "top",
-                        fill: "#64748B",
+                        fill: "#0F766E",
                         fontSize: 11,
                       }}
                     />
                   )}
+                  {(detail.disturbance_recovery?.events ?? []).map((ev) => (
+                    <ReferenceLine
+                      key={ev.event_id}
+                      x={ev.quarter}
+                      stroke="#CBD5E1"
+                      strokeDasharray="2 3"
+                      label={{
+                        value: ev.label.split(" (")[0],
+                        position: "insideTopRight",
+                        fill: "#94A3B8",
+                        fontSize: 10,
+                      }}
+                    />
+                  ))}
                   {indexMode === "NDVI" && (
                     <Area
                       type="monotone"
@@ -477,6 +503,84 @@ export function ClaimVerificationPage({
               </ul>
             </div>
           </section>
+
+          {/* Post-Disturbance Canopy Recovery & Survival Estimate */}
+          {detail.disturbance_recovery && (
+            <section className="bg-white border border-[#E2E8F0] rounded-lg p-5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <h3 className="text-sm font-semibold text-[#0F172A]">
+                    Cyclone Disturbance &amp; Canopy Survival Estimate
+                  </h3>
+                  <DataOriginTag kind="Inferred" />
+                </div>
+                <span className="text-xs font-semibold text-[#0F766E] tabular-nums">
+                  {detail.disturbance_recovery.survival_pct_low}%–
+                  {detail.disturbance_recovery.survival_pct_high}% post-storm retention
+                </span>
+              </div>
+              <p className="text-xs text-[#64748B]">
+                Simulated regional storm impact context ({detail.disturbance_recovery.evaluated_event}):
+              </p>
+              <div className="grid grid-cols-3 gap-3 text-xs">
+                <div className="p-2.5 rounded-md bg-[#F8FAFC] border border-[#E2E8F0]">
+                  <span className="text-[#64748B] block">Pre-Storm NDVI</span>
+                  <span className="font-semibold text-[#0F172A] tabular-nums mt-0.5 block">
+                    {detail.disturbance_recovery.pre_storm_ndvi.toFixed(2)}
+                  </span>
+                </div>
+                <div className="p-2.5 rounded-md bg-[#F8FAFC] border border-[#E2E8F0]">
+                  <span className="text-[#64748B] block">Immediate Drop</span>
+                  <span className="font-semibold text-[#0F172A] tabular-nums mt-0.5 block">
+                    {detail.disturbance_recovery.immediate_drop > 0 ? "+" : ""}
+                    {detail.disturbance_recovery.immediate_drop.toFixed(2)}
+                  </span>
+                </div>
+                <div className="p-2.5 rounded-md bg-[#F8FAFC] border border-[#E2E8F0]">
+                  <span className="text-[#64748B] block">Recovery Slope</span>
+                  <span className="font-semibold text-[#0F172A] tabular-nums mt-0.5 block">
+                    {detail.disturbance_recovery.recovery_slope_per_year > 0 ? "+" : ""}
+                    {detail.disturbance_recovery.recovery_slope_per_year.toFixed(2)} / yr
+                  </span>
+                </div>
+              </div>
+            </section>
+          )}
+
+          {/* Community Checklist for NOT YET VERIFIABLE claims */}
+          {detail.verdict === "NOT YET VERIFIABLE" && (
+            <section className="bg-[#FFFBEB] border border-[#FDE68A] rounded-lg p-5 space-y-2.5">
+              <h3 className="text-sm font-semibold text-[#92400E]">
+                What Would Make This Verifiable? ({detail.community_name ?? detail.proponent})
+              </h3>
+              <ul className="space-y-1.5 text-xs text-[#92400E] list-disc pl-4 leading-relaxed">
+                {suff.temporal_coverage < 0.6 && (
+                  <li>
+                    Wait until plot reaches 14+ months post-planting so young mangrove canopies
+                    emerge above tidal background noise.
+                  </li>
+                )}
+                {suff.cloud_free_observation_ratio < 0.6 && (
+                  <li>
+                    Capture at least 6 cloud-free seasonal Sentinel-2 passes (current cloud cover
+                    exceeds the 55% observability threshold).
+                  </li>
+                )}
+                {suff.spatial_boundary_clarity < 0.6 && (
+                  <li>
+                    Plot is below the 0.4 ha 10m-pixel threshold — supplement with geotagged ground
+                    photos or a field boundary walk.
+                  </li>
+                )}
+                {suff.control_twin_match_quality < 0.6 && (
+                  <li>
+                    Collect additional quarterly observations (&ge;16 valid epochs) to stabilize
+                    control-twin trend comparison.
+                  </li>
+                )}
+              </ul>
+            </section>
+          )}
 
           {/* Three-Source Intake Reconciliation */}
           {detail.source_reconciliation && (
@@ -668,30 +772,46 @@ export function ClaimVerificationPage({
               </span>
             </div>
 
-            <div className="grid grid-cols-3 gap-2">
-              <div className="p-2.5 rounded-md bg-[#F8FAFC] border border-[#E2E8F0]">
-                <p className="text-[10px] font-medium text-[#64748B] uppercase">Low</p>
-                <p className="text-sm font-semibold text-[#0F172A] tabular-nums mt-0.5">
-                  {detail.indicative_carbon.estimate_tco2e_low.toLocaleString()}
+            {detail.indicative_carbon.status === "withheld" ||
+            detail.indicative_carbon.estimate_tco2e_low === null ? (
+              <div className="p-3 rounded-md bg-[#F8FAFC] border border-[#E2E8F0] space-y-1">
+                <p className="text-sm font-semibold text-[#0F172A]">Withheld</p>
+                <p className="text-xs text-[#475569] leading-relaxed">
+                  {detail.indicative_carbon.withheld_reason ??
+                    "Carbon estimate withheld until verification criteria are met."}
                 </p>
               </div>
-              <div className="p-2.5 rounded-md bg-[#F0FDFA] border border-[#99F6E4]">
-                <p className="text-[10px] font-medium text-[#0F766E] uppercase">Central</p>
-                <p className="text-sm font-semibold text-[#0F766E] tabular-nums mt-0.5">
-                  {detail.indicative_carbon.estimate_tco2e_mid.toLocaleString()}
+            ) : (
+              <>
+                <div className="grid grid-cols-3 gap-2">
+                  <div className="p-2.5 rounded-md bg-[#F8FAFC] border border-[#E2E8F0]">
+                    <p className="text-[10px] font-medium text-[#64748B] uppercase">Low</p>
+                    <p className="text-sm font-semibold text-[#0F172A] tabular-nums mt-0.5">
+                      {detail.indicative_carbon.estimate_tco2e_low.toLocaleString()}
+                    </p>
+                  </div>
+                  <div className="p-2.5 rounded-md bg-[#F0FDFA] border border-[#99F6E4]">
+                    <p className="text-[10px] font-medium text-[#0F766E] uppercase">Central</p>
+                    <p className="text-sm font-semibold text-[#0F766E] tabular-nums mt-0.5">
+                      {(detail.indicative_carbon.estimate_tco2e_mid ?? 0).toLocaleString()}
+                    </p>
+                  </div>
+                  <div className="p-2.5 rounded-md bg-[#F8FAFC] border border-[#E2E8F0]">
+                    <p className="text-[10px] font-medium text-[#64748B] uppercase">High</p>
+                    <p className="text-sm font-semibold text-[#0F172A] tabular-nums mt-0.5">
+                      {(detail.indicative_carbon.estimate_tco2e_high ?? 0).toLocaleString()}
+                    </p>
+                  </div>
+                </div>
+                <p className="text-[11px] text-[#64748B]">
+                  Allometric biomass + sediment confidence interval in{" "}
+                  <span className="font-medium text-[#0F172A]">
+                    {detail.indicative_carbon.unit}
+                  </span>
+                  .
                 </p>
-              </div>
-              <div className="p-2.5 rounded-md bg-[#F8FAFC] border border-[#E2E8F0]">
-                <p className="text-[10px] font-medium text-[#64748B] uppercase">High</p>
-                <p className="text-sm font-semibold text-[#0F172A] tabular-nums mt-0.5">
-                  {detail.indicative_carbon.estimate_tco2e_high.toLocaleString()}
-                </p>
-              </div>
-            </div>
-            <p className="text-[11px] text-[#64748B]">
-              Allometric biomass + sediment confidence interval in{" "}
-              <span className="font-medium text-[#0F172A]">{detail.indicative_carbon.unit}</span>.
-            </p>
+              </>
+            )}
 
             <ul className="space-y-1.5 text-xs text-[#475569] list-disc pl-4 leading-relaxed">
               {detail.indicative_carbon.assumptions.map((a, i) => (
@@ -728,6 +848,11 @@ export function ClaimVerificationPage({
               <li>
                 <span className="font-medium text-[#0F172A]">Audit intelligence only:</span> TideProof
                 prioritizes field verification and is not a legal carbon certification.
+              </li>
+              <li>
+                <span className="font-medium text-[#0F172A]">External hash anchoring:</span> A full
+                database rebuild by a privileged attacker is only detectable if the head hash was
+                previously published/anchored externally.
               </li>
             </ul>
           </section>

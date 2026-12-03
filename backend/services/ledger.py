@@ -68,8 +68,11 @@ def build_clean_ledger_rows(claims: list[dict[str, Any]]) -> list[tuple[Any, ...
     return rows
 
 
-def verify_ledger(db_path: Path | None = None) -> dict[str, Any]:
-    """Recompute every SHA-256 hash sequentially from genesis and flag any broken blocks."""
+def verify_ledger(
+    db_path: Path | None = None,
+    anchored_hash: str | None = None,
+) -> dict[str, Any]:
+    """Recompute every SHA-256 hash sequentially from genesis and optionally verify against an anchored head hash."""
     with get_connection(db_path) as conn:
         blocks = [
             dict(r)
@@ -126,12 +129,24 @@ def verify_ledger(db_path: Path | None = None) -> dict[str, Any]:
         )
         expected_prev = recomputed_from_expected_prev
 
+    latest_hash = evaluated_blocks[-1]["block_hash"] if evaluated_blocks else ("0" * 64)
+    clean_anchor = anchored_hash.strip().lower() if anchored_hash and anchored_hash.strip() else None
+    if clean_anchor is not None:
+        anchor_matched = latest_hash.lower() == clean_anchor
+        anchor_status = "matched" if anchor_matched else "mismatch"
+    else:
+        anchor_matched = True
+        anchor_status = "unanchored"
+
     return {
-        "valid": len(broken_indices) == 0,
+        "valid": (len(broken_indices) == 0) and anchor_matched,
+        "chain_valid": len(broken_indices) == 0,
+        "anchor_status": anchor_status,
+        "anchored_hash": clean_anchor,
         "total_blocks": len(evaluated_blocks),
         "broken_block_indices": broken_indices,
         "tampered_block_indices": tampered_indices,
-        "latest_block_hash": evaluated_blocks[-1]["block_hash"] if evaluated_blocks else ("0" * 64),
+        "latest_block_hash": latest_hash,
         "blocks": evaluated_blocks,
     }
 

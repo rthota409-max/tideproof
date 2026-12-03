@@ -24,37 +24,36 @@ def _compute_indicative_carbon(
         low = int(round(area_ha * low_factor))
         mid = int(round(area_ha * mid_factor))
         high = int(round(area_ha * high_factor))
-        assumptions = [
-            f"Uses published tropical estuarine mangrove sequestration range (18–48 tCO2e/ha/yr) over {years:.1f} years.",
-            f"Assumes >=70% canopy survival across the {area_ha:.2f} ha claimed polygon.",
-        ]
-        note = "Indicative range only; not a substitute for field allometry or sediment carbon cores."
-    elif verdict == "DISPUTED":
-        low = int(round(area_ha * low_factor * 0.5))
-        mid = int(round(area_ha * mid_factor * 0.6))
-        high = int(round(area_ha * high_factor * 0.7))
-        assumptions = [
-            "Down-weighted due to spatial boundary overlap between competing claims (double-counting risk).",
-            f"Subject to boundary adjudication across {area_ha:.2f} ha.",
-        ]
-        note = "Indicative potential only; carbon attribution cannot be finalized until boundary dispute is resolved."
+        return {
+            "status": "indicative",
+            "withheld_reason": None,
+            "estimate_tco2e_low": low,
+            "estimate_tco2e_mid": mid,
+            "estimate_tco2e_high": high,
+            "unit": "tCO2e",
+            "assumptions": [
+                f"Uses published tropical estuarine mangrove sequestration range (18–48 tCO2e/ha/yr) over {years:.1f} years.",
+                f"Assumes >=70% canopy survival across the {area_ha:.2f} ha claimed polygon.",
+            ],
+            "uncertainty_note": "Indicative range only; not a substitute for field allometry or sediment carbon cores.",
+        }
+
+    if verdict == "DISPUTED":
+        reason = "Withheld: overlapping boundary dispute — carbon attribution paused pending adjudication."
+    elif verdict == "NOT YET VERIFIABLE":
+        reason = "Withheld: insufficient optical evidence (below 55/100 sufficiency gate)."
     else:
-        low, mid, high = 0, 0, 0
-        assumptions = [
-            f"No verifiable additional sequestration attributed under verdict '{verdict}'.",
-        ]
-        note = (
-            "Carbon credit attribution is withheld until evidence sufficiency is met or "
-            "contradictory baseline/trajectory signals are resolved."
-        )
+        reason = "Withheld: baseline or trajectory contradiction — no verifiable additional sequestration."
 
     return {
-        "estimate_tco2e_low": low,
-        "estimate_tco2e_mid": mid,
-        "estimate_tco2e_high": high,
+        "status": "withheld",
+        "withheld_reason": reason,
+        "estimate_tco2e_low": None,
+        "estimate_tco2e_mid": None,
+        "estimate_tco2e_high": None,
         "unit": "tCO2e",
-        "assumptions": assumptions,
-        "uncertainty_note": note,
+        "assumptions": [reason],
+        "uncertainty_note": "Carbon estimate is withheld until verification criteria and boundary clarity are met.",
     }
 
 

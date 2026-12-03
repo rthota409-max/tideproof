@@ -33,7 +33,7 @@ export function AuditIntelligencePage({ onOpenVerification }: AuditIntelligenceP
     const timer = window.setTimeout(() => {
       setDebouncedBudget(budgetCount);
     }, 150);
-    return () => window.clearTimeout(timer);
+  return () => window.clearTimeout(timer);
   }, [budgetCount]);
 
   useEffect(() => {
@@ -66,7 +66,7 @@ export function AuditIntelligencePage({ onOpenVerification }: AuditIntelligenceP
         }
       });
 
-    return () => controller.abort();
+  return () => controller.abort();
   }, [debouncedBudget, queueFilter]);
 
   const handleToggleRow = async (claimId: string) => {
@@ -91,6 +91,8 @@ export function AuditIntelligencePage({ onOpenVerification }: AuditIntelligenceP
   }, [data]);
 
   const summary = data?.verification_value_summary;
+
+  const maxSlider = Math.max(24, data?.total_eligible_claims ?? 24);
 
   return (
     <div className="max-w-7xl mx-auto px-6 py-6 space-y-6">
@@ -117,8 +119,8 @@ export function AuditIntelligencePage({ onOpenVerification }: AuditIntelligenceP
               id="budget-slider"
               type="range"
               min={1}
-              max={20}
-              value={budgetCount}
+              max={maxSlider}
+              value={Math.min(budgetCount, maxSlider)}
               onChange={(e) => setBudgetCount(Number(e.target.value))}
               className="w-full accent-[#0F766E] cursor-pointer"
             />
@@ -185,7 +187,7 @@ export function AuditIntelligencePage({ onOpenVerification }: AuditIntelligenceP
         <div className="flex flex-wrap gap-2">
           {QUEUE_FILTERS.map((f) => {
             const isActive = queueFilter === f.value;
-            return (
+          return (
               <button
                 key={f.value}
                 type="button"
@@ -231,7 +233,7 @@ export function AuditIntelligencePage({ onOpenVerification }: AuditIntelligenceP
                 const detail = detailCache[item.claim_id];
                 const suffPct = Math.round(item.evidence_sufficiency_score * 100);
 
-                return (
+              return (
                   <Fragment key={item.claim_id}>
                     <tr
                       onClick={() => handleToggleRow(item.claim_id)}

@@ -10,8 +10,29 @@ from typing import Any
 from backend.database import get_connection
 from backend.services.audit import compute_audit_priority
 from backend.services.counterfactual import run_counterfactual_analysis
+from backend.services.disturbance import evaluate_disturbance_recovery
 from backend.services.reconciliation import reconcile_sources
 from backend.services.spatial import detect_overlaps, evaluate_gmw_baseline, get_centroid
+
+# Verified public STAC metadata retrieved from Element84 EarthSearch for Pichavaram (sentinel-2-l2a)
+_REAL_STAC_SAMPLES: dict[str, dict[str, Any]] = {
+    "CLM-2024-001": {
+        "data_origin": "real_sentinel2_stac_metadata",
+        "stac_collection": "sentinel-2-l2a",
+        "scene_id": "S2C_44PLT_20261130_0_L2A",
+        "acquisition_date": "2026-11-30T05:15:44Z",
+        "scene_cloud_cover_pct": 8.38,
+        "gmw_citation": "Global Mangrove Watch v3.0 (2020)",
+    },
+    "CLM-2024-002": {
+        "data_origin": "real_sentinel2_stac_metadata",
+        "stac_collection": "sentinel-2-l2a",
+        "scene_id": "S2B_44PLT_20260926_0_L2A",
+        "acquisition_date": "2026-09-26T05:15:44Z",
+        "scene_cloud_cover_pct": 3.10,
+        "gmw_citation": "Global Mangrove Watch v3.0 (2020)",
+    },
+}
 from backend.services.sufficiency import evaluate_sufficiency
 from backend.services.verdict import evaluate_verdict
 
@@ -95,6 +116,8 @@ def evaluate_all_claims(db_path: Path | None = None) -> list[dict[str, Any]]:
         counterfactual = run_counterfactual_analysis(claim, ts_by_claim[int(claim["id"])])
         verdict_info = evaluate_verdict(claim, overlap_info, gmw_eval, sufficiency, counterfactual)
         reconciliation = reconcile_sources(claim, sources_by_claim[int(claim["id"])])
+        disturbance = evaluate_disturbance_recovery(claim, counterfactual["time_series"])
+        stac_sample = _REAL_STAC_SAMPLES.get(code)
         priority_score, audit_reason = compute_audit_priority(
             claim,
             verdict_info["verdict"],
@@ -150,6 +173,9 @@ def evaluate_all_claims(db_path: Path | None = None) -> list[dict[str, Any]]:
                 "verdict_explanation": verdict_info["verdict_explanation"],
                 "indicative_carbon": verdict_info["indicative_carbon"],
                 "source_reconciliation": reconciliation,
+                "disturbance_recovery": disturbance,
+                "data_origin": stac_sample["data_origin"] if stac_sample else "synthetic_demo",
+                "stac_metadata": stac_sample,
             }
         )
 
