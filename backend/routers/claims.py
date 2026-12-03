@@ -178,13 +178,23 @@ def create_claim(
         )
         new_id = int(cur.lastrowid)
 
-        # Seed quarterly baseline/control series so counterfactual matching runs immediately
+        # Seed realistic deterministic mudflat/sapling NDVI & MNDWI series (counterfactual matches 150-patch pool)
+        import numpy as np
+
+        rng = np.random.default_rng(10_000 + new_id)
+        p_year, p_month, _ = map(int, payload.claimed_planting_date.split("-"))
+        plant_frac = p_year + (p_month - 1) / 12.0
         dates = [f"{y}-{m:02d}" for y in range(2018, 2026) for m in (1, 4, 7, 10)]
         ts_rows: list[tuple[Any, ...]] = []
         for d in dates:
-            ts_rows.append((new_id, d, "claim", None, 0.14, 0.28, 0.90))
-            for k in range(1, 6):
-                ts_rows.append((new_id, d, "control_pool", f"CTRL-NEW-{new_id}-{k}", 0.14, 0.28, 0.90))
+            y, m = map(int, d.split("-"))
+            t = y + (m - 1) / 12.0
+            seasonal = 0.026 * math.sin(2.0 * math.pi * t)
+            elapsed = max(0.0, t - plant_frac)
+            uptick = (0.08 / (1.0 + math.exp(-1.5 * (elapsed - 0.8)))) if elapsed > 0.5 else 0.0
+            ndvi_val = round(float(np.clip(0.135 + seasonal + uptick + rng.normal(0.0, 0.018), 0.03, 0.75)), 4)
+            mndwi_val = round(float(np.clip(0.08 + 0.09 * math.cos(2.0 * math.pi * t) + rng.normal(0.0, 0.04), -0.35, 0.28)), 4)
+            ts_rows.append((new_id, d, "claim", None, ndvi_val, mndwi_val, 0.90))
 
         conn.executemany(
             """

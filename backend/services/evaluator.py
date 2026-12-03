@@ -130,8 +130,19 @@ def evaluate_all_claims(db_path: Path | None = None) -> list[dict[str, Any]]:
             req_all = []
 
     ts_by_claim: dict[int, list[dict[str, Any]]] = defaultdict(list)
+    shared_synthetic_controls: list[dict[str, Any]] = []
+    seen_ctrl_keys: set[tuple[str, str]] = set()
     for row in ts_all:
         ts_by_claim[int(row["claim_id"])].append(row)
+        if (
+            row.get("plot_type") == "control_pool"
+            and row.get("data_origin", "synthetic") == "synthetic"
+            and row.get("control_id")
+        ):
+            key = (str(row["control_id"]), str(row["date"]))
+            if key not in seen_ctrl_keys:
+                seen_ctrl_keys.add(key)
+                shared_synthetic_controls.append(row)
 
     sources_by_claim: dict[int, list[dict[str, Any]]] = defaultdict(list)
     for row in src_all:
@@ -162,7 +173,13 @@ def evaluate_all_claims(db_path: Path | None = None) -> list[dict[str, Any]]:
         overlap_info = overlap_map[code]
         gmw_eval = evaluate_gmw_baseline(claim, gmw_rows=gmw_rows)
         sufficiency = evaluate_sufficiency(claim)
-        counterfactual = run_counterfactual_analysis(claim, ts_by_claim[int(claim["id"])])
+        claim_ts = ts_by_claim[int(claim["id"])]
+        if (
+            claim.get("data_origin", "synthetic") == "synthetic"
+            and not any(r.get("plot_type") == "control_pool" for r in claim_ts)
+        ):
+            claim_ts = [*claim_ts, *shared_synthetic_controls]
+        counterfactual = run_counterfactual_analysis(claim, claim_ts)
         verdict_info = evaluate_verdict(claim, overlap_info, gmw_eval, sufficiency, counterfactual)
         reconciliation = reconcile_sources(claim, sources_by_claim[int(claim["id"])])
         disturbance = evaluate_disturbance_recovery(claim, counterfactual["time_series"])
@@ -222,6 +239,7 @@ def evaluate_all_claims(db_path: Path | None = None) -> list[dict[str, Any]]:
                 "sufficiency_breakdown": {
                     **sufficiency["breakdown"],
                     "score_0_100": sufficiency["score_0_100"],
+                    "cap_reason": sufficiency.get("cap_reason"),
                     "explanations": sufficiency["explanations"],
                 },
                 "verdict_explanation": verdict_info["verdict_explanation"],

@@ -175,7 +175,17 @@ def test_community_user_submits_new_claim_and_mine_only_scoping() -> None:
     # Immediately visible in GET /api/claims/{new_code} and mine_only=true
     detail = client.get(f"/api/claims/{new_code}")
     assert detail.status_code == 200
-    assert detail.json()["claim_id"] == new_code
+    d_json = detail.json()
+    assert d_json["claim_id"] == new_code
+
+    # Verify non-flat NDVI variance (std > 0.01), realistic control IQR (upper > lower), and cap_reason
+    import numpy as np
+
+    ndvis = [pt["claim_ndvi"] for pt in d_json["time_series"]]
+    assert float(np.std(ndvis)) > 0.01
+    assert any(pt["control_ndvi_iqr"][1] > pt["control_ndvi_iqr"][0] for pt in d_json["time_series"])
+    assert d_json["sufficiency_breakdown"]["cap_reason"] is not None
+    assert "Capped below 55" in d_json["sufficiency_breakdown"]["cap_reason"]
 
     mine_after = client.get("/api/claims?mine_only=true", headers=comm_headers)
     assert mine_after.status_code == 200

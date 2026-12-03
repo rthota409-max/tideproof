@@ -69,6 +69,7 @@ export interface SufficiencyBreakdown {
   control_twin_match_quality: number;
   spatial_boundary_clarity: number;
   score_0_100?: number;
+  cap_reason?: string | null;
   explanations?: string[];
 }
 

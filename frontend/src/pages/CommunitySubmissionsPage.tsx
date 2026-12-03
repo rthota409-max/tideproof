@@ -12,8 +12,8 @@ interface CommunitySubmissionsPageProps {
 }
 
 const COASTAL_ZONE_PRESETS = [
-  { label: "Killai Creek North", lat: "11.4410", lon: "79.7760" },
-  { label: "Vellar Mudflat East", lat: "11.4430", lon: "79.7960" },
+  { label: "Killai Creek Fringe", lat: "11.4385", lon: "79.7745" },
+  { label: "Central Island Mudflat", lat: "11.4305", lon: "79.7870" },
   { label: "Pichavaram South Fringe", lat: "11.4145", lon: "79.7825" },
 ];
 

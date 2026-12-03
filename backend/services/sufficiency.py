@@ -95,20 +95,31 @@ def evaluate_sufficiency(
 
     raw_score = size_pts + age_pts + cloud_pts + obs_pts
     # Hard gate cap: if any critical observability criterion fails, keep score below threshold (55)
-    gate_failed = (
-        age_months < MIN_AGE_MONTHS
-        or area_ha < MIN_PLOT_HECTARES
-        or cloud_pct > MAX_CLOUD_COVER_PCT
-        or obs_count < min_obs
-    )
+    failed_reasons: list[str] = []
+    if age_months < MIN_AGE_MONTHS:
+        failed_reasons.append(f"restoration age ({age_months:.1f} mo < {int(MIN_AGE_MONTHS)} mo)")
+    if area_ha < MIN_PLOT_HECTARES:
+        failed_reasons.append(f"plot size ({area_ha:.2f} ha < {MIN_PLOT_HECTARES} ha)")
+    if cloud_pct > MAX_CLOUD_COVER_PCT:
+        failed_reasons.append(f"cloud cover ({cloud_pct:.1f}% > {int(MAX_CLOUD_COVER_PCT)}%)")
+    if obs_count < min_obs:
+        failed_reasons.append(f"valid observations ({obs_count} < {min_obs})")
+
+    gate_failed = len(failed_reasons) > 0
     score_0_100 = round(min(raw_score, 52.0) if gate_failed else min(raw_score, 100.0), 1)
     score_normalized = round(score_0_100 / 100.0, 2)
+    cap_reason = (
+        f"Capped below 55: {', '.join(failed_reasons)} — too limited for optical verification."
+        if gate_failed and raw_score > 52.0
+        else None
+    )
 
     return {
         "score_0_100": score_0_100,
         "evidence_sufficiency_score": score_normalized,
         "is_sufficient": score_0_100 >= SUFFICIENCY_THRESHOLD_0_100,
         "age_months": age_months,
+        "cap_reason": cap_reason,
         "breakdown": {
             "temporal_coverage": round(age_pts / 25.0, 2),
             "cloud_free_observation_ratio": round(cloud_pts / 25.0, 2),

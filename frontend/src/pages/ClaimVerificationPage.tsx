@@ -1172,6 +1172,12 @@ export function ClaimVerificationPage({
               </span>
             </div>
 
+            {suff.cap_reason && (
+              <p className="text-[11px] text-[#92400E] bg-[#FFFBEB] border border-[#FDE68A] rounded px-2.5 py-1.5 mb-3 leading-snug">
+                {suff.cap_reason}
+              </p>
+            )}
+
             <div className="space-y-3">
               {sufficiencyFactors.map((factor) => (
                 <div key={factor.label}>
